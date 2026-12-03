@@ -19,29 +19,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
-      - name: Upgrade npm
-        run: npm install -g npm@11
-
-      - name: Verify toolchain
-        run: |
-          node --version
-          npm --version
-
-      - name: Clear npm cache
-        run: npm cache clean --force
+      - name: Install Tauri CLI
+        # The desktop project only needs the Tauri CLI. Installing just the CLI
+        # avoids npm's Windows "Exit handler never called!" bug while installing
+        # the full web/server dependency tree.
+        run: npm install -g @tauri-apps/cli@2.13.0
 
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: "src-tauri -> target"
-
-      - name: Install npm dependencies
-        run: npm ci --no-audit --no-fund --ignore-scripts
-        env:
-          npm_config_foreground_scripts: "true"
 
       - name: Build Windows bundles
         uses: tauri-apps/tauri-action@v0
