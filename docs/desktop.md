@@ -37,8 +37,8 @@ npm run desktop:build
 Artifacts:
 
 ```text
-src-tauri/target/release/bundle/nsis/Nada_0.2.0_x64-setup.exe
-src-tauri/target/release/bundle/msi/Nada_0.2.0_x64_en-US.msi
+src-tauri/target/release/bundle/nsis/Nada_0.2.1_x64-setup.exe
+src-tauri/target/release/bundle/msi/Nada_0.2.1_x64_en-US.msi
 ```
 
 ## Release via GitHub Actions
@@ -51,8 +51,8 @@ Workflow: `.github/workflows/desktop.yml`
 2. Bump version di `src-tauri/tauri.conf.json` dan `src-tauri/Cargo.toml`.
 3. Push tag:
    ```bash
-   git tag v0.2.0
-   git push origin v0.2.0
+   git tag v0.2.1
+   git push origin v0.2.1
    ```
 4. GitHub Actions membuild NSIS + MSI, lalu upload ke draft release.
 5. Publish release setelah smoke test.
