@@ -1,0 +1,548 @@
+import { useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useLiveQuery } from 'dexie-react-hooks';
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import {
+  GripVertical,
+  ListMusic,
+  Pencil,
+  Play,
+  Plus,
+  Search,
+  Shuffle,
+  Trash2,
+  X,
+} from 'lucide-react';
+import type { PlaylistDetail, PlaylistTrack, SearchResults, Track } from '../../shared/types';
+import { api } from '../api';
+import { useAuth } from '../auth';
+import { Cover } from '../components/Cover';
+import { DownloadButton } from '../components/DownloadButton';
+import { EmptyState } from '../components/EmptyState';
+import { Menu } from '../components/Menu';
+import { Modal } from '../components/Modal';
+import { PlayButton } from '../components/PlayButton';
+import { Skeleton } from '../components/Skeleton';
+import { TrackRow } from '../components/TrackRow';
+import { formatLongDuration } from '../lib/display';
+import { useDebounce } from '../lib/useDebounce';
+import { useOnline } from '../lib/useOnline';
+import { offlinePlaylistDetail } from '../offline/db';
+import { useOfflineCover } from '../offline/useOfflineCover';
+import { usePlayPlaylist } from '../player/actions';
+import { useCurrentTrack, usePlayer } from '../player/store';
+import { toast } from '../ui/toast';
+
+function shuffleTracks(tracks: Track[]): Track[] {
+  const copy = [...tracks];
+  for (let index = copy.length - 1; index > 0; index -= 1) {
+    const random = Math.floor(Math.random() * (index + 1));
+    [copy[index], copy[random]] = [copy[random]!, copy[index]!];
+  }
+  return copy;
+}
+
+function SortableTrack({
+  item,
+  index,
+  onPlay,
+  onRemove,
+  disabled,
+}: {
+  item: PlaylistTrack;
+  index: number;
+  onPlay: () => void;
+  onRemove: () => void;
+  disabled: boolean;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: item.itemId,
+    disabled,
+  });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.55 : 1,
+    zIndex: isDragging ? 2 : undefined,
+  };
+
+  return (
+    <div ref={setNodeRef} style={style} className={isDragging ? 'is-dragging' : ''}>
+      <TrackRow
+        track={item}
+        index={index}
+        onPlay={onPlay}
+        onRemove={onRemove}
+        removeLabel="Hapus dari playlist"
+        dragHandle={
+          !disabled ? (
+            <button
+              type="button"
+              className="drag-handle"
+              aria-label="Geser untuk mengubah urutan"
+              {...attributes}
+              {...listeners}
+            >
+              <GripVertical size={17} />
+            </button>
+          ) : null
+        }
+      />
+    </div>
+  );
+}
+
+function AddTracksModal({
+  open,
+  onClose,
+  playlistId,
+  existingIds,
+}: {
+  open: boolean;
+  onClose: () => void;
+  playlistId: number;
+  existingIds: Set<number>;
+}) {
+  const [query, setQuery] = useState('');
+  const debounced = useDebounce(query, 280);
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const queryClient = useQueryClient();
+  const search = useQuery({
+    queryKey: ['search', debounced],
+    queryFn: () => api.get<SearchResults>(`/api/search?q=${encodeURIComponent(debounced)}`),
+    enabled: open && debounced.trim().length >= 2,
+  });
+
+  async function add(track: Track) {
+    setBusyId(track.id);
+    try {
+      await api.post(`/api/playlists/${playlistId}/items`, { trackIds: [track.id] });
+      await queryClient.invalidateQueries({ queryKey: ['playlist', playlistId] });
+      await queryClient.invalidateQueries({ queryKey: ['playlists'] });
+      toast(`“${track.title}” ditambahkan`, 'success');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Gagal menambah track', 'error');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <Modal open={open} onClose={onClose} title="Tambah lagu" className="modal--wide">
+      <div className="search-field search-field--modal">
+        <Search size={18} />
+        <input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Cari lagu untuk ditambahkan…"
+          autoFocus
+        />
+        {query && (
+          <button type="button" className="icon-button icon-button--small" onClick={() => setQuery('')}>
+            <X size={16} />
+          </button>
+        )}
+      </div>
+      <div className="add-tracks">
+        {search.isLoading && <p className="muted">Mencari…</p>}
+        {search.data?.tracks.length === 0 && debounced.length >= 2 && (
+          <p className="muted">Tidak ada lagu yang cocok.</p>
+        )}
+        {search.data?.tracks.map((track) => (
+          <div key={track.id} className="add-tracks__row">
+            <Cover
+              albumId={track.albumId}
+              version={track.coverVersion}
+              color={track.color}
+              title={track.albumTitle}
+              size={160}
+              className="add-tracks__cover"
+            />
+            <div className="add-tracks__meta">
+              <strong>{track.title}</strong>
+              <span>
+                {track.artistName} · {track.albumTitle}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="button button--soft button--small"
+              disabled={busyId === track.id || existingIds.has(track.id)}
+              onClick={() => void add(track)}
+            >
+              {existingIds.has(track.id) ? 'Sudah ada' : busyId === track.id ? 'Menambah…' : 'Tambah'}
+            </button>
+          </div>
+        ))}
+        {debounced.trim().length < 2 && (
+          <p className="muted">Ketik minimal 2 karakter untuk mencari lagu.</p>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+export function PlaylistPage() {
+  const { id } = useParams();
+  const playlistId = Number(id);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const online = useOnline();
+  const current = useCurrentTrack();
+  const isPlaying = usePlayer((state) => state.isPlaying);
+  const playQueue = usePlayer((state) => state.playQueue);
+  const playPlaylist = usePlayPlaylist();
+  const [editOpen, setEditOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [shared, setShared] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const query = useQuery({
+    queryKey: ['playlist', playlistId],
+    queryFn: () => api.get<PlaylistDetail>(`/api/playlists/${playlistId}`),
+    enabled: online && Number.isInteger(playlistId) && playlistId > 0,
+  });
+  const offline = useLiveQuery(
+    () => (user ? offlinePlaylistDetail(user.id, playlistId) : Promise.resolve(null)),
+    [user?.id, playlistId],
+  );
+  const detail = query.data ?? offline;
+  const playlist = detail;
+  const offlineCover = useOfflineCover(user?.id, playlist?.coverAlbumId);
+
+  const canEdit = Boolean(
+    playlist &&
+      user &&
+      online &&
+      (user.role === 'admin' || (playlist.ownerId !== null && playlist.ownerId === user.id)),
+  );
+  const existingIds = useMemo(
+    () => new Set((playlist?.tracks ?? []).map((track) => track.id)),
+    [playlist?.tracks],
+  );
+  const coverTracks = useMemo(() => {
+    const seen = new Set<number>();
+    return (playlist?.tracks ?? []).filter((track) => {
+      if (seen.has(track.albumId)) return false;
+      seen.add(track.albumId);
+      return true;
+    }).slice(0, 4);
+  }, [playlist?.tracks]);
+
+  if (!Number.isInteger(playlistId) || playlistId <= 0) {
+    return <EmptyState title="Playlist tidak ditemukan" />;
+  }
+
+  if (query.isLoading && !detail) {
+    return (
+      <div className="page page--playlist">
+        <Skeleton className="album-hero-skeleton" />
+      </div>
+    );
+  }
+
+  if (!playlist || !detail) {
+    return (
+      <EmptyState
+        icon={<ListMusic size={30} />}
+        title="Playlist tidak ditemukan"
+        message={!online ? 'Playlist ini belum diunduh.' : undefined}
+        action={
+          <Link to="/library?tab=playlists" className="button button--primary">
+            Kembali ke library
+          </Link>
+        }
+      />
+    );
+  }
+
+  function play(shuffle = false) {
+    if (detail!.tracks.length === 0) return;
+    if (online) void playPlaylist(playlistId, shuffle);
+    else
+      playQueue(
+        shuffle ? shuffleTracks(detail!.tracks) : detail!.tracks,
+        0,
+        playlist!.name,
+      );
+  }
+
+  async function saveEdit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!playlist) return;
+    setBusy(true);
+    try {
+      await api.patch(`/api/playlists/${playlistId}`, {
+        name: name.trim(),
+        description: description.trim(),
+        isShared: shared,
+      });
+      await queryClient.invalidateQueries({ queryKey: ['playlist', playlistId] });
+      await queryClient.invalidateQueries({ queryKey: ['playlists'] });
+      setEditOpen(false);
+      toast('Playlist diperbarui', 'success');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Gagal menyimpan playlist', 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeItem(item: PlaylistTrack) {
+    if (!canEdit) return;
+    try {
+      await api.delete(`/api/playlists/${playlistId}/items/${item.itemId}`);
+      await queryClient.invalidateQueries({ queryKey: ['playlist', playlistId] });
+      await queryClient.invalidateQueries({ queryKey: ['playlists'] });
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Gagal menghapus track', 'error');
+    }
+  }
+
+  async function deletePlaylist() {
+    if (!canEdit) return;
+    if (!window.confirm(`Hapus playlist “${playlist!.name}”?`)) return;
+    try {
+      await api.delete(`/api/playlists/${playlistId}`);
+      await queryClient.invalidateQueries({ queryKey: ['playlists'] });
+      toast('Playlist dihapus', 'success');
+      navigate('/library?tab=playlists');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Gagal menghapus playlist', 'error');
+    }
+  }
+
+  async function onDragEnd(event: DragEndEvent) {
+    if (!canEdit || !query.data) return;
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const oldIndex = query.data.tracks.findIndex((track) => track.itemId === active.id);
+    const newIndex = query.data.tracks.findIndex((track) => track.itemId === over.id);
+    if (oldIndex < 0 || newIndex < 0) return;
+    const reordered = arrayMove(query.data.tracks, oldIndex, newIndex);
+    queryClient.setQueryData<PlaylistDetail>(['playlist', playlistId], {
+      ...query.data,
+      tracks: reordered.map((track, index) => ({ ...track, position: index })),
+    });
+    try {
+      await api.put(`/api/playlists/${playlistId}/order`, {
+        itemIds: reordered.map((track) => track.itemId),
+      });
+    } catch (error) {
+      await queryClient.invalidateQueries({ queryKey: ['playlist', playlistId] });
+      toast(error instanceof Error ? error.message : 'Gagal mengubah urutan', 'error');
+    }
+  }
+
+  const playing = current?.albumId === playlist.coverAlbumId && isPlaying;
+  const displayCoverCount = !online && playlist.coverAlbumId ? 1 : Math.max(1, coverTracks.length);
+
+  return (
+    <div className="page page--playlist">
+      <header
+        className="playlist-hero"
+        style={{
+          background: playlist.color
+            ? `linear-gradient(180deg, ${playlist.color}66, transparent 85%)`
+            : undefined,
+        }}
+      >
+        <div className={`playlist-hero__cover playlist-hero__cover--${displayCoverCount}`}>
+          {!online && playlist.coverAlbumId ? (
+            <Cover
+              albumId={playlist.coverAlbumId}
+              version={playlist.coverVersion}
+              color={playlist.color}
+              title={playlist.name}
+              size={320}
+              priority
+              srcOverride={offlineCover}
+            />
+          ) : coverTracks.length > 0 ? (
+            coverTracks.map((track) => (
+              <Cover
+                key={track.albumId}
+                albumId={track.albumId}
+                version={track.coverVersion}
+                color={track.color}
+                title={track.albumTitle}
+                size={320}
+                priority
+              />
+            ))
+          ) : (
+            <div className="playlist-hero__placeholder">
+              <ListMusic size={52} />
+            </div>
+          )}
+        </div>
+        <div className="playlist-hero__info">
+          <span className="eyebrow">
+            {playlist.isAuto ? 'Playlist otomatis' : playlist.isShared ? 'Playlist bersama' : 'Playlist'}
+          </span>
+          <h1>{playlist.name}</h1>
+          {playlist.description && <p className="playlist-hero__description">{playlist.description}</p>}
+          <div className="playlist-hero__meta">
+            {playlist.ownerName && <span>{playlist.ownerName}</span>}
+            <span>{playlist.trackCount} lagu</span>
+            <span>{formatLongDuration(playlist.durationMs)}</span>
+            {!online && <span className="offline-pill">Offline</span>}
+          </div>
+          <div className="playlist-hero__actions">
+            <PlayButton
+              playing={playing}
+              size="lg"
+              onClick={() => {
+                if (playing) usePlayer.getState().toggle();
+                else play();
+              }}
+            />
+            <button type="button" className="button button--soft" onClick={() => play(true)}>
+              <Shuffle size={17} /> Acak
+            </button>
+            <DownloadButton type="playlist" id={playlistId} />
+            {canEdit && (
+              <>
+                <button
+                  type="button"
+                  className="button button--soft"
+                  onClick={() => {
+                    setName(playlist.name);
+                    setDescription(playlist.description);
+                    setShared(playlist.isShared);
+                    setEditOpen(true);
+                  }}
+                >
+                  <Pencil size={16} /> Edit
+                </button>
+                <button type="button" className="button button--soft" onClick={() => setAddOpen(true)}>
+                  <Plus size={16} /> Tambah lagu
+                </button>
+              </>
+            )}
+            {canEdit && (
+              <Menu
+                items={[
+                  {
+                    label: 'Hapus playlist',
+                    icon: <Trash2 size={16} />,
+                    danger: true,
+                    onSelect: () => void deletePlaylist(),
+                  },
+                ]}
+              />
+            )}
+          </div>
+        </div>
+      </header>
+
+      {detail.tracks.length === 0 ? (
+        <EmptyState
+          icon={<ListMusic size={30} />}
+          title="Playlist masih kosong"
+          message={canEdit ? 'Tambahkan lagu untuk memulai.' : 'Belum ada lagu di playlist ini.'}
+          action={
+            canEdit ? (
+              <button type="button" className="button button--primary" onClick={() => setAddOpen(true)}>
+                <Plus size={16} /> Tambah lagu
+              </button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+          <SortableContext
+            items={detail.tracks.map((track) => track.itemId)}
+            strategy={verticalListSortingStrategy}
+          >
+            <div className="track-list">
+              {detail.tracks.map((track, index) => (
+                <SortableTrack
+                  key={track.itemId}
+                  item={track}
+                  index={index}
+                  disabled={!canEdit}
+                  onPlay={() => {
+                    if (current?.id === track.id) usePlayer.getState().toggle();
+                    else playQueue(detail.tracks, index, playlist.name);
+                  }}
+                  onRemove={() => void removeItem(track)}
+                />
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
+      )}
+
+      <Modal open={editOpen} onClose={() => setEditOpen(false)} title="Edit playlist">
+        <form className="stack" onSubmit={saveEdit}>
+          <label>
+            Nama
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              maxLength={120}
+              required
+            />
+          </label>
+          <label>
+            Deskripsi
+            <textarea
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              rows={3}
+              maxLength={1000}
+            />
+          </label>
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={shared}
+              onChange={(event) => setShared(event.target.checked)}
+            />
+            <span>Bagikan ke semua user</span>
+          </label>
+          <div className="row-actions">
+            <button type="button" className="button button--ghost" onClick={() => setEditOpen(false)}>
+              Batal
+            </button>
+            <button type="submit" className="button button--primary" disabled={busy || !name.trim()}>
+              {busy ? 'Menyimpan…' : 'Simpan'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <AddTracksModal
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        playlistId={playlistId}
+        existingIds={existingIds}
+      />
+    </div>
+  );
+}

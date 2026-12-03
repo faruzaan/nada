@@ -1,0 +1,42 @@
+services:
+  nada:
+    build: .
+    image: nada:latest
+    container_name: nada
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:8300:8300"
+    volumes:
+      - /var/lib/jellyfin/Music:/music:ro
+      - ./data:/data
+    environment:
+      NODE_ENV: production
+      PORT: 8300
+      MUSIC_DIR: /music
+      DATA_DIR: /data
+      TZ: Asia/Jakarta
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8300/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

@@ -1,0 +1,56 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { RequireAuth } from './auth';
+import { AppShell } from './components/AppShell';
+import { Toaster } from './components/Toaster';
+import { PlayerController } from './player/PlayerController';
+import { AlbumPage } from './pages/AlbumPage';
+import { ArtistPage } from './pages/ArtistPage';
+import { CarPage } from './pages/CarPage';
+import { DownloadsPage } from './pages/DownloadsPage';
+import { HomePage } from './pages/HomePage';
+import { LibraryPage } from './pages/LibraryPage';
+import { LikedPage } from './pages/LikedPage';
+import { LoginPage } from './pages/LoginPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { PlaylistPage } from './pages/PlaylistPage';
+import { SearchPage } from './pages/SearchPage';
+import { SettingsPage } from './pages/SettingsPage';
+
+export default function App() {
+  return (
+    <>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route
+          path="/car"
+          element={
+            <RequireAuth>
+              <CarPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          element={
+            <RequireAuth>
+              <AppShell />
+            </RequireAuth>
+          }
+        >
+          <Route index element={<HomePage />} />
+          <Route path="/search" element={<SearchPage />} />
+          <Route path="/library" element={<LibraryPage />} />
+          <Route path="/album/:id" element={<AlbumPage />} />
+          <Route path="/artist/:id" element={<ArtistPage />} />
+          <Route path="/playlist/:id" element={<PlaylistPage />} />
+          <Route path="/liked" element={<LikedPage />} />
+          <Route path="/downloads" element={<DownloadsPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      <PlayerController />
+      <Toaster />
+    </>
+  );
+}

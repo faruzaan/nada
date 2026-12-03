@@ -1,0 +1,157 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import compression from 'compression';
+import cookieParser from 'cookie-parser';
+import express, { type Express } from 'express';
+import helmet from 'helmet';
+import pinoHttp from 'pino-http';
+import type { AppConfig } from './config';
+import type { Db } from './db';
+import { attachUser, requireAdmin, requireAuth } from './auth/middleware';
+import { createAuthRouter } from './auth/routes';
+import { createAdminRouter } from './routes/admin';
+import { createCoversRouter } from './routes/covers';
+import { createFavoritesRouter } from './routes/favorites';
+import { createLibraryRouter } from './routes/library';
+import { createPlaybackRouter } from './routes/playback';
+import { createPlaylistsRouter } from './routes/playlists';
+import { errorHandler, HttpError } from './lib/errors';
+import type { Logger } from './lib/logger';
+import { tableCount } from './db';
+import { APP_VERSION } from '../shared/version';
+import type { LibraryScanner } from './scanner/scanner';
+import type { LibraryEnricher } from './scanner/enrichment';
+
+export interface AppDependencies {
+  db: Db;
+  config: AppConfig;
+  logger: Logger;
+  scanner: LibraryScanner;
+  enricher: LibraryEnricher;
+}
+
+export function createApp(deps: AppDependencies): Express {
+  const { db, config, logger, scanner, enricher } = deps;
+  const app = express();
+
+  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+
+  app.use(
+    pinoHttp({
+      logger,
+      redact: ['req.headers.cookie', 'req.headers.authorization'],
+      autoLogging: {
+        ignore: (req) => req.url?.startsWith('/api/stream/') || req.url?.startsWith('/api/covers/'),
+      },
+    }),
+  );
+  app.use(
+    helmet({
+      contentSecurityPolicy: config.isProd
+        ? {
+            directives: {
+              defaultSrc: ["'self'"],
+              scriptSrc: ["'self'"],
+              styleSrc: ["'self'", "'unsafe-inline'"],
+              imgSrc: ["'self'", 'data:', 'blob:'],
+              mediaSrc: ["'self'", 'blob:'],
+              fontSrc: ["'self'"],
+              connectSrc: ["'self'"],
+              workerSrc: ["'self'", 'blob:'],
+              manifestSrc: ["'self'"],
+              objectSrc: ["'none'"],
+              baseUri: ["'self'"],
+              frameAncestors: ["'none'"],
+            },
+          }
+        : false,
+      crossOriginEmbedderPolicy: false,
+    }),
+  );
+  app.use(compression());
+  app.use(express.json({ limit: '1mb' }));
+  app.use(cookieParser());
+  app.use(attachUser(db));
+
+  app.use((req, _res, next) => {
+    if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
+      next();
+      return;
+    }
+    const origin = req.get('origin');
+    if (!origin) {
+      next();
+      return;
+    }
+    if (config.allowedOrigins.has(origin)) {
+      next();
+      return;
+    }
+    try {
+      if (new URL(origin).host === req.get('host')) {
+        next();
+        return;
+      }
+    } catch {
+      // fall through
+    }
+    next(new HttpError(403, 'Origin tidak diizinkan', 'forbidden'));
+  });
+
+  app.get('/api/health', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      version: APP_VERSION,
+      tracks: tableCount(db, 'tracks'),
+      albums: tableCount(db, 'albums'),
+      artists: tableCount(db, 'artists'),
+      scan: scanner.statusSnapshot(),
+    });
+  });
+
+  app.use('/api/auth', createAuthRouter(db, config));
+
+  const api = express.Router();
+  api.use(requireAuth);
+  api.use(createLibraryRouter(db, config));
+  api.use(createCoversRouter(db, config));
+  api.use(createPlaybackRouter(db, config));
+  api.use(createFavoritesRouter(db));
+  api.use(createPlaylistsRouter(db));
+  api.use('/admin', requireAdmin, createAdminRouter(db, config, scanner, enricher));
+  api.use((_req, res) => {
+    res.status(404).json({ error: 'not_found', message: 'Endpoint tidak ditemukan' });
+  });
+  app.use('/api', api);
+
+  const webDist = config.webDist;
+  if (fs.existsSync(webDist)) {
+    app.use(
+      express.static(webDist, {
+        index: false,
+        maxAge: '1y',
+        immutable: true,
+        setHeaders: (res, filePath) => {
+          if (path.extname(filePath) === '.html') res.setHeader('Cache-Control', 'no-cache');
+        },
+      }),
+    );
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        next();
+        return;
+      }
+      if (req.path.startsWith('/api/')) {
+        next();
+        return;
+      }
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(path.join(webDist, 'index.html'));
+    });
+  }
+
+  app.use(errorHandler);
+  return app;
+}

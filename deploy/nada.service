@@ -1,0 +1,23 @@
+# Alternative to Docker: /etc/systemd/system/nada.service
+# Build first with `npm ci && npm run build`, then enable this unit.
+[Unit]
+Description=Nada music player
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/projects/nada
+EnvironmentFile=/home/ubuntu/projects/nada/.env
+ExecStart=/usr/bin/node /home/ubuntu/projects/nada/dist-server/server.mjs
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/home/ubuntu/projects/nada/data
+
+[Install]
+WantedBy=multi-user.target

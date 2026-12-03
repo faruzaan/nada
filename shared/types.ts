@@ -1,0 +1,178 @@
+export type Role = 'admin' | 'user';
+
+export interface User {
+  id: number;
+  username: string;
+  role: Role;
+  mustChangePassword: boolean;
+}
+
+export interface AlbumSummary {
+  id: number;
+  title: string;
+  artistId: number | null;
+  artistName: string;
+  year: number | null;
+  genre: string | null;
+  color: string | null;
+  coverVersion: number;
+  trackCount: number;
+  durationMs: number;
+  addedAt: string;
+  isFavorite: boolean;
+}
+
+export interface Track {
+  id: number;
+  title: string;
+  artistId: number | null;
+  artistName: string;
+  albumId: number;
+  albumTitle: string;
+  albumArtist: string;
+  trackNo: number | null;
+  discNo: number | null;
+  durationMs: number;
+  coverVersion: number;
+  color: string | null;
+  isFavorite: boolean;
+  hasLyrics: boolean;
+  playCount?: number;
+  lastPlayedAt?: string | null;
+}
+
+export interface PlaylistTrack extends Track {
+  itemId: number;
+  position: number;
+}
+
+export interface PlaylistSummary {
+  id: number;
+  name: string;
+  description: string;
+  ownerId: number | null;
+  ownerName: string | null;
+  isShared: boolean;
+  isAuto: boolean;
+  trackCount: number;
+  durationMs: number;
+  updatedAt: string;
+  coverAlbumId: number | null;
+  coverVersion: number;
+  color: string | null;
+}
+
+export interface PlaylistDetail extends PlaylistSummary {
+  tracks: PlaylistTrack[];
+}
+
+export interface ArtistSummary {
+  id: number;
+  name: string;
+  albumCount: number;
+  trackCount: number;
+  color: string | null;
+  coverVersion: number;
+  coverAlbumId: number | null;
+  isFavorite: boolean;
+}
+
+export interface ArtistDetail extends ArtistSummary {
+  topTracks: Track[];
+  albums: AlbumSummary[];
+  appearsOn: AlbumSummary[];
+}
+
+export interface AlbumDetail {
+  album: AlbumSummary;
+  tracks: Track[];
+  moreByArtist: AlbumSummary[];
+}
+
+export interface HomeData {
+  recentlyPlayed: Track[];
+  recentlyAdded: AlbumSummary[];
+  mostPlayed: Track[];
+  playlists: PlaylistSummary[];
+  discover: AlbumSummary[];
+  likedCount: number;
+}
+
+export interface SearchResults {
+  tracks: Track[];
+  albums: AlbumSummary[];
+  artists: ArtistSummary[];
+  playlists: PlaylistSummary[];
+}
+
+export interface LyricLine {
+  timeMs: number;
+  text: string;
+}
+
+export interface LyricsResponse {
+  synced: boolean;
+  lines: LyricLine[];
+  plain?: string;
+  offsetMs: number;
+}
+
+export interface Paginated<T> {
+  items: T[];
+  total: number;
+}
+
+export interface ScanStatus {
+  running: boolean;
+  phase: string;
+  filesSeen: number;
+  filesTotal: number;
+  tracksAdded: number;
+  tracksUpdated: number;
+  tracksRemoved: number;
+  startedAt: string | null;
+  finishedAt: string | null;
+  error: string | null;
+}
+
+export interface EnrichmentStatus {
+  running: boolean;
+  processed: number;
+  total: number;
+  updated: number;
+  failed: number;
+  startedAt: string | null;
+  finishedAt: string | null;
+  error: string | null;
+}
+
+export interface AdminStats {
+  tracks: number;
+  albums: number;
+  artists: number;
+  playlists: number;
+  users: number;
+  coversBytes: number;
+  dbBytes: number;
+  scan: ScanStatus;
+  enrichment: EnrichmentStatus;
+}
+
+export interface AuthResponse {
+  user: User;
+}
+
+export interface ApiErrorBody {
+  error: string;
+  message?: string;
+  issues?: unknown;
+}
+
+export interface HealthResponse {
+  ok: boolean;
+  version: string;
+  tracks: number;
+  albums: number;
+  artists: number;
+  scan: ScanStatus;
+}

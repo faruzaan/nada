@@ -1,0 +1,262 @@
+import { useEffect, useRef } from 'react';
+import { coverUrl, reportPlay } from '../api';
+import { useAuth } from '../auth';
+import { resolveTrackSource } from '../offline/db';
+import { toast } from '../ui/toast';
+import { useCurrentTrack, usePlayer } from './store';
+
+interface ScrobbleSession {
+  trackId: number;
+  startedAt: number;
+  maxPosition: number;
+  reported: boolean;
+}
+
+function absoluteUrl(path: string | null): string | null {
+  if (!path) return null;
+  try {
+    return new URL(path, window.location.origin).href;
+  } catch {
+    return null;
+  }
+}
+
+export function PlayerController() {
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const objectUrlRef = useRef<string | null>(null);
+  const sessionRef = useRef<ScrobbleSession | null>(null);
+  const lastTimeUpdateRef = useRef(0);
+  const track = useCurrentTrack();
+  const { user } = useAuth();
+  const isPlaying = usePlayer((state) => state.isPlaying);
+  const volume = usePlayer((state) => state.volume);
+  const muted = usePlayer((state) => state.muted);
+  const seekNonce = usePlayer((state) => state.seekNonce);
+  const currentTime = usePlayer((state) => state.currentTime);
+
+  function finishSession(completed: boolean): void {
+    const session = sessionRef.current;
+    if (!session || session.reported) return;
+    const playedMs = Math.max(session.maxPosition, completed ? session.maxPosition : 0);
+    if (playedMs >= 5000 || completed) {
+      reportPlay(session.trackId, playedMs, completed);
+    }
+    session.reported = true;
+  }
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.volume = volume;
+    audio.muted = muted;
+  }, [volume, muted]);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (isPlaying && audio.src) {
+      void audio.play().catch((error) => {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        usePlayer.getState().setPlaying(false);
+      });
+    } else if (!isPlaying) {
+      audio.pause();
+    }
+  }, [isPlaying]);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.readyState > 0) {
+      const duration = Number.isFinite(audio.duration) ? audio.duration * 1000 : 0;
+      audio.currentTime = Math.min(currentTime / 1000, duration ? duration / 1000 : currentTime / 1000);
+    }
+  }, [seekNonce]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio || !track || !user) {
+      if (audio) {
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
+      }
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = null;
+      }
+      return;
+    }
+
+    finishSession(false);
+    sessionRef.current = {
+      trackId: track.id,
+      startedAt: Date.now(),
+      maxPosition: 0,
+      reported: false,
+    };
+
+    let cancelled = false;
+    void resolveTrackSource(track, user.id)
+      .then((source) => {
+        if (cancelled) {
+          if (source.revoke) URL.revokeObjectURL(source.url);
+          return;
+        }
+        if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = source.revoke ? source.url : null;
+        audio.src = source.url;
+        audio.load();
+        usePlayer.getState().setDuration(track.durationMs);
+        usePlayer.getState().setCurrentTime(0);
+        if (usePlayer.getState().isPlaying) {
+          void audio.play().catch(() => usePlayer.getState().setPlaying(false));
+        }
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        toast(error instanceof Error ? error.message : 'Gagal memutar track', 'error');
+        usePlayer.getState().setPlaying(false);
+      });
+
+    if ('mediaSession' in navigator && typeof MediaMetadata !== 'undefined') {
+      const cover = absoluteUrl(coverUrl(track.albumId, track.coverVersion, 640));
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: track.title,
+        artist: track.artistName,
+        album: track.albumTitle,
+        artwork: cover ? [{ src: cover, sizes: '640x640', type: 'image/webp' }] : [],
+      });
+      const handlers: [MediaSessionAction, MediaSessionActionHandler][] = [
+        ['play', () => usePlayer.getState().setPlaying(true)],
+        ['pause', () => usePlayer.getState().setPlaying(false)],
+        ['previoustrack', () => usePlayer.getState().prev()],
+        ['nexttrack', () => usePlayer.getState().next()],
+        [
+          'seekto',
+          (details) => {
+            if (details.seekTime !== undefined) usePlayer.getState().seek(details.seekTime * 1000);
+          },
+        ],
+        [
+          'seekbackward',
+          () => usePlayer.getState().seek(Math.max(0, usePlayer.getState().currentTime - 10_000)),
+        ],
+        [
+          'seekforward',
+          () => usePlayer.getState().seek(usePlayer.getState().currentTime + 10_000),
+        ],
+      ];
+      for (const [action, handler] of handlers) {
+        try {
+          navigator.mediaSession.setActionHandler(action, handler);
+        } catch {
+          // action not supported by this browser
+        }
+      }
+    }
+
+    return () => {
+      cancelled = true;
+      finishSession(false);
+    };
+  }, [track?.id, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    const onTimeUpdate = () => {
+      const now = Date.now();
+      if (now - lastTimeUpdateRef.current < 250) return;
+      lastTimeUpdateRef.current = now;
+      const position = audio.currentTime * 1000;
+      usePlayer.getState().setCurrentTime(position);
+      if (sessionRef.current) {
+        sessionRef.current.maxPosition = Math.max(sessionRef.current.maxPosition, position);
+      }
+      if ('mediaSession' in navigator && navigator.mediaSession.setPositionState) {
+        const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+        if (duration > 0 && position <= duration * 1000) {
+          try {
+            navigator.mediaSession.setPositionState({
+              duration,
+              position: Math.min(audio.currentTime, duration),
+              playbackRate: audio.playbackRate,
+            });
+          } catch {
+            // ignore
+          }
+        }
+      }
+    };
+
+    const onLoadedMetadata = () => {
+      const duration = Number.isFinite(audio.duration) ? audio.duration * 1000 : 0;
+      if (duration > 0) usePlayer.getState().setDuration(duration);
+    };
+
+    const onEnded = () => {
+      const state = usePlayer.getState();
+      if (sessionRef.current) {
+        sessionRef.current.maxPosition = state.duration || sessionRef.current.maxPosition;
+        finishSession(true);
+      }
+      if (state.repeat === 'one') {
+        audio.currentTime = 0;
+        usePlayer.getState().setCurrentTime(0);
+        sessionRef.current = state.queue[state.index]
+          ? {
+              trackId: state.queue[state.index]!.id,
+              startedAt: Date.now(),
+              maxPosition: 0,
+              reported: false,
+            }
+          : null;
+        void audio.play().catch(() => usePlayer.getState().setPlaying(false));
+        return;
+      }
+      state.next(true);
+    };
+
+    const onError = () => {
+      if (!audio.src) return;
+      toast('Gagal memutar audio. Coba lagi.', 'error');
+      usePlayer.getState().setPlaying(false);
+    };
+
+    const onPlay = () => {
+      if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+    };
+    const onPause = () => {
+      if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
+    };
+
+    const onPageHide = () => finishSession(false);
+
+    audio.addEventListener('timeupdate', onTimeUpdate);
+    audio.addEventListener('loadedmetadata', onLoadedMetadata);
+    audio.addEventListener('ended', onEnded);
+    audio.addEventListener('error', onError);
+    audio.addEventListener('play', onPlay);
+    audio.addEventListener('pause', onPause);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      audio.removeEventListener('timeupdate', onTimeUpdate);
+      audio.removeEventListener('loadedmetadata', onLoadedMetadata);
+      audio.removeEventListener('ended', onEnded);
+      audio.removeEventListener('error', onError);
+      audio.removeEventListener('play', onPlay);
+      audio.removeEventListener('pause', onPause);
+      window.removeEventListener('pagehide', onPageHide);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    return () => {
+      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+    };
+  }, []);
+
+  return <audio ref={audioRef} preload="metadata" playsInline />;
+}

@@ -1,0 +1,419 @@
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  Activity,
+  Database,
+  HardDrive,
+  KeyRound,
+  LogOut,
+  RefreshCw,
+  ScanSearch,
+  Shield,
+  Sparkles,
+  Trash2,
+  UserPlus,
+  Users,
+} from 'lucide-react';
+import type { AdminStats, User } from '../../shared/types';
+import { api } from '../api';
+import { useAuth } from '../auth';
+import { EmptyState } from '../components/EmptyState';
+import { Modal } from '../components/Modal';
+import { formatBytes } from '../../shared/format';
+import { useOnline } from '../lib/useOnline';
+import { toast } from '../ui/toast';
+
+interface AdminUser {
+  id: number;
+  username: string;
+  role: 'admin' | 'user';
+  mustChangePassword: number;
+  createdAt: string;
+  lastLoginAt: string | null;
+}
+
+function StatCard({ label, value, icon }: { label: string; value: string; icon: React.ReactNode }) {
+  return (
+    <div className="stat-card">
+      <span className="stat-card__icon">{icon}</span>
+      <div>
+        <strong>{value}</strong>
+        <span>{label}</span>
+      </div>
+    </div>
+  );
+}
+
+export function SettingsPage() {
+  const { user, logout, changePassword } = useAuth();
+  const online = useOnline();
+  const queryClient = useQueryClient();
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [newUsername, setNewUsername] = useState('');
+  const [newUserPassword, setNewUserPassword] = useState('');
+  const [newUserRole, setNewUserRole] = useState<'user' | 'admin'>('user');
+  const [tempPassword, setTempPassword] = useState<{ username: string; password: string } | null>(null);
+  const [userBusy, setUserBusy] = useState(false);
+
+  const isAdmin = user?.role === 'admin';
+  const stats = useQuery({
+    queryKey: ['admin-stats'],
+    queryFn: () => api.get<AdminStats>('/api/admin/stats'),
+    enabled: Boolean(isAdmin && online),
+    refetchInterval: (query) =>
+      query.state.data?.scan.running || query.state.data?.enrichment.running ? 1500 : false,
+  });
+  const users = useQuery({
+    queryKey: ['admin-users'],
+    queryFn: () => api.get<{ items: AdminUser[] }>('/api/admin/users'),
+    enabled: Boolean(isAdmin && online),
+  });
+
+  async function submitPassword(event: React.FormEvent) {
+    event.preventDefault();
+    if (newPassword.length < 8) {
+      toast('Password baru minimal 8 karakter', 'error');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast('Konfirmasi password tidak sama', 'error');
+      return;
+    }
+    setPasswordBusy(true);
+    try {
+      await changePassword(currentPassword, newPassword);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      toast('Password diperbarui', 'success');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Gagal mengganti password', 'error');
+    } finally {
+      setPasswordBusy(false);
+    }
+  }
+
+  async function triggerScan() {
+    try {
+      await api.post('/api/admin/scan');
+      await queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
+      toast('Scan dimulai', 'success');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Gagal memulai scan', 'error');
+    }
+  }
+
+  async function triggerEnrich() {
+    try {
+      await api.post('/api/admin/enrich');
+      await queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
+      toast('Enrichment dimulai', 'success');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Gagal memulai enrichment', 'error');
+    }
+  }
+
+  async function createUser(event: React.FormEvent) {
+    event.preventDefault();
+    if (!newUsername.trim() || newUserPassword.length < 8) {
+      toast('Username wajib, password minimal 8 karakter', 'error');
+      return;
+    }
+    setUserBusy(true);
+    try {
+      await api.post('/api/admin/users', {
+        username: newUsername.trim(),
+        password: newUserPassword,
+        role: newUserRole,
+      });
+      setNewUsername('');
+      setNewUserPassword('');
+      setNewUserRole('user');
+      await queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      await queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
+      toast('User dibuat', 'success');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Gagal membuat user', 'error');
+    } finally {
+      setUserBusy(false);
+    }
+  }
+
+  async function resetPassword(target: AdminUser) {
+    if (!window.confirm(`Reset password untuk ${target.username}?`)) return;
+    try {
+      const result = await api.post<{ password: string }>(
+        `/api/admin/users/${target.id}/reset-password`,
+      );
+      setTempPassword({ username: target.username, password: result.password });
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Gagal reset password', 'error');
+    }
+  }
+
+  async function deleteUser(target: AdminUser) {
+    if (!window.confirm(`Hapus user ${target.username}?`)) return;
+    try {
+      await api.delete(`/api/admin/users/${target.id}`);
+      await queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      toast('User dihapus', 'success');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Gagal menghapus user', 'error');
+    }
+  }
+
+  return (
+    <div className="page page--settings">
+      <header className="page-header">
+        <div>
+          <p className="eyebrow">Pengaturan</p>
+          <h1>Akun & server</h1>
+          <p className="muted">Kelola profil, keamanan, dan library Nada.</p>
+        </div>
+        <button type="button" className="button button--ghost" onClick={() => void logout()}>
+          <LogOut size={16} /> Keluar
+        </button>
+      </header>
+
+      <section className="settings-section">
+        <div className="settings-section__head">
+          <div className="settings-icon">
+            <Shield size={20} />
+          </div>
+          <div>
+            <h2>Profil</h2>
+            <p className="muted">Informasi akun yang sedang aktif.</p>
+          </div>
+        </div>
+        <div className="profile-card">
+          <div className="avatar avatar--large">{user?.username.slice(0, 1).toUpperCase()}</div>
+          <div>
+            <strong>{user?.username}</strong>
+            <div className="muted">{user?.role === 'admin' ? 'Administrator' : 'User'}</div>
+          </div>
+        </div>
+      </section>
+
+      <section className="settings-section">
+        <div className="settings-section__head">
+          <div className="settings-icon">
+            <KeyRound size={20} />
+          </div>
+          <div>
+            <h2>Ganti password</h2>
+            <p className="muted">Minimal 8 karakter. Sesi lain akan keluar.</p>
+          </div>
+        </div>
+        <form className="settings-form" onSubmit={submitPassword}>
+          <label>
+            Password saat ini
+            <input
+              type="password"
+              value={currentPassword}
+              onChange={(event) => setCurrentPassword(event.target.value)}
+              autoComplete="current-password"
+              required
+            />
+          </label>
+          <label>
+            Password baru
+            <input
+              type="password"
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+              autoComplete="new-password"
+              required
+            />
+          </label>
+          <label>
+            Ulangi password baru
+            <input
+              type="password"
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+              autoComplete="new-password"
+              required
+            />
+          </label>
+          <button type="submit" className="button button--primary" disabled={passwordBusy}>
+            {passwordBusy ? 'Menyimpan…' : 'Simpan password'}
+          </button>
+        </form>
+      </section>
+
+      {isAdmin && (
+        <>
+          <section className="settings-section">
+            <div className="settings-section__head">
+              <div className="settings-icon">
+                <Activity size={20} />
+              </div>
+              <div>
+                <h2>Status library</h2>
+                <p className="muted">Scan dan enrichment metadata.</p>
+              </div>
+            </div>
+            {!online ? (
+              <p className="muted">Butuh koneksi internet.</p>
+            ) : stats.isLoading ? (
+              <p className="muted">Memuat statistik…</p>
+            ) : stats.data ? (
+              <>
+                <div className="stat-grid">
+                  <StatCard label="Lagu" value={String(stats.data.tracks)} icon={<Database size={18} />} />
+                  <StatCard label="Album" value={String(stats.data.albums)} icon={<Database size={18} />} />
+                  <StatCard label="Artist" value={String(stats.data.artists)} icon={<Users size={18} />} />
+                  <StatCard label="Playlist" value={String(stats.data.playlists)} icon={<Database size={18} />} />
+                  <StatCard label="Database" value={formatBytes(stats.data.dbBytes)} icon={<HardDrive size={18} />} />
+                  <StatCard label="Cover" value={formatBytes(stats.data.coversBytes)} icon={<HardDrive size={18} />} />
+                </div>
+
+                <div className="admin-actions">
+                  <button type="button" className="button button--soft" onClick={() => void triggerScan()}>
+                    <RefreshCw size={16} className={stats.data.scan.running ? 'spin' : ''} />
+                    {stats.data.scan.running ? 'Scan berjalan…' : 'Scan library'}
+                  </button>
+                  <button type="button" className="button button--soft" onClick={() => void triggerEnrich()}>
+                    <ScanSearch size={16} className={stats.data.enrichment.running ? 'spin' : ''} />
+                    {stats.data.enrichment.running ? 'Enrichment berjalan…' : 'Enrich metadata'}
+                  </button>
+                </div>
+
+                <div className="status-lines">
+                  <span>
+                    Scan: {stats.data.scan.phase}
+                    {stats.data.scan.filesTotal
+                      ? ` · ${stats.data.scan.filesSeen}/${stats.data.scan.filesTotal} file`
+                      : ''}
+                    {stats.data.scan.error ? ` · ${stats.data.scan.error}` : ''}
+                  </span>
+                  <span>
+                    Enrichment: {stats.data.enrichment.running ? 'berjalan' : 'idle'} ·{' '}
+                    {stats.data.enrichment.updated} diperbarui / {stats.data.enrichment.failed} gagal
+                  </span>
+                </div>
+              </>
+            ) : (
+              <p className="muted">Gagal memuat statistik.</p>
+            )}
+          </section>
+
+          <section className="settings-section">
+            <div className="settings-section__head">
+              <div className="settings-icon">
+                <Users size={20} />
+              </div>
+              <div>
+                <h2>User</h2>
+                <p className="muted">Kelola akses ke Nada.</p>
+              </div>
+            </div>
+
+            <form className="user-create-form" onSubmit={createUser}>
+              <input
+                value={newUsername}
+                onChange={(event) => setNewUsername(event.target.value)}
+                placeholder="Username baru"
+                autoComplete="off"
+              />
+              <input
+                type="password"
+                value={newUserPassword}
+                onChange={(event) => setNewUserPassword(event.target.value)}
+                placeholder="Password sementara"
+                autoComplete="new-password"
+              />
+              <select
+                value={newUserRole}
+                onChange={(event) => setNewUserRole(event.target.value as 'user' | 'admin')}
+              >
+                <option value="user">User</option>
+                <option value="admin">Admin</option>
+              </select>
+              <button type="submit" className="button button--primary" disabled={userBusy}>
+                <UserPlus size={16} /> Tambah
+              </button>
+            </form>
+
+            <div className="user-table">
+              {(users.data?.items ?? []).map((item) => (
+                <div key={item.id} className="user-row">
+                  <div className="user-row__identity">
+                    <div className="avatar">{item.username.slice(0, 1).toUpperCase()}</div>
+                    <div>
+                      <strong>{item.username}</strong>
+                      <span className="muted">
+                        {item.role === 'admin' ? 'Admin' : 'User'}
+                        {item.mustChangePassword ? ' · wajib ganti password' : ''}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="user-row__actions">
+                    <button
+                      type="button"
+                      className="button button--ghost button--small"
+                      onClick={() => void resetPassword(item)}
+                    >
+                      <KeyRound size={15} /> Reset
+                    </button>
+                    {item.id !== user?.id && (
+                      <button
+                        type="button"
+                        className="icon-button"
+                        onClick={() => void deleteUser(item)}
+                        aria-label={`Hapus ${item.username}`}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        </>
+      )}
+
+      <section className="settings-section">
+        <div className="settings-section__head">
+          <div className="settings-icon">
+            <Sparkles size={20} />
+          </div>
+          <div>
+            <h2>Tentang Nada</h2>
+            <p className="muted">Music player self-hosted untuk library pribadi.</p>
+          </div>
+        </div>
+        <p className="muted">
+          Nada membaca folder musik secara langsung, menyimpan metadata di SQLite, dan tidak
+          mengubah file musikmu. Versi 0.1.0.
+        </p>
+      </section>
+
+      <Modal open={Boolean(tempPassword)} onClose={() => setTempPassword(null)} title="Password sementara">
+        {tempPassword && (
+          <div className="stack">
+            <p className="muted">
+              Berikan password ini ke <strong>{tempPassword.username}</strong>. User wajib
+              menggantinya saat login.
+            </p>
+            <code className="temp-password">{tempPassword.password}</code>
+            <button
+              type="button"
+              className="button button--primary"
+              onClick={() => {
+                void navigator.clipboard?.writeText(tempPassword.password);
+                toast('Password disalin', 'success');
+              }}
+            >
+              Salin password
+            </button>
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+}
