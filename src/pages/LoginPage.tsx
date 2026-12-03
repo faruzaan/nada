@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { Headphones, ListMusic, WifiOff } from 'lucide-react';
+import { Headphones, ListMusic, Radio, WifiOff } from 'lucide-react';
+import { APP_VERSION } from '../../shared/version';
 import { useAuth } from '../auth';
 
 export function LoginPage() {
@@ -45,11 +46,26 @@ export function LoginPage() {
         </p>
         <div className="login-hero__features">
           <span>
-            <ListMusic size={16} /> Playlist & antrean
+            <Radio size={15} />
+            <small>01</small> Radio pintar
           </span>
           <span>
-            <WifiOff size={16} /> Offline
+            <WifiOff size={15} />
+            <small>02</small> Offline &amp; PWA
           </span>
+          <span>
+            <ListMusic size={15} />
+            <small>03</small> Playlist &amp; antrean
+          </span>
+        </div>
+        <div className="login-hero__footer">
+          <span>Nada {APP_VERSION}</span>
+          <a href="https://github.com/faruzaan/nada" target="_blank" rel="noreferrer">
+            GitHub
+          </a>
+          <a href="https://media.faruzaan.web.id" target="_blank" rel="noreferrer">
+            Live
+          </a>
         </div>
       </div>
 

@@ -69,6 +69,11 @@ flowchart TB
    AudioMuse, mencocokkannya ke library lewat judul/album/artist, lalu menyusun
    70% sonik + 20% genre/artist + 10% discovery dengan batas 2 lagu/album dan
    3 lagu/artist. Bila AudioMuse gagal, skoring metadata dipakai otomatis.
+9. **Remote control** — setiap browser mendaftar ke `devices` dan membuka SSE
+   `/api/devices/events`. Perintah transport dikirim ke device tujuan lewat
+   `POST /api/devices/:id/command`; state playback dilaporkan balik lewat
+   heartbeat dan disiarkan ke controller. Semua device di-scope ke user yang
+   sama.
 
 ## Penyimpanan
 
