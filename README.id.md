@@ -14,6 +14,8 @@ Aplikasi ini menggantikan Jellyfin untuk musik di
 - Library: album, artist, lagu, genre, pencarian FTS5.
 - Playlist multi-user, liked songs, antrean, shuffle/repeat.
 - Player persisten dengan Media Session (kontrol Bluetooth/head unit).
+- Autoplay/radio: play satu lagu langsung mengisi antrean genre + acak;
+  antrean konteks yang habis juga lanjut otomatis.
 - Lirik sinkron dari sidecar `.lrc`.
 - PWA installable + unduh album/playlist untuk offline.
 - Car Mode: kontrol besar, wake lock, fullscreen, voice command.

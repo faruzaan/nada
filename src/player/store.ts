@@ -22,6 +22,7 @@ export interface PlayerState {
   playQueue: (tracks: Track[], startIndex?: number, contextLabel?: string | null) => void;
   playTrack: (track: Track, contextLabel?: string | null) => void;
   addToQueue: (track: Track) => void;
+  appendToQueue: (tracks: Track[], contextLabel?: string | null) => void;
   playNext: (track: Track) => void;
   removeFromQueue: (index: number) => void;
   clearQueue: () => void;
@@ -90,6 +91,14 @@ export const usePlayer = create<PlayerState>()(
           return;
         }
         set((state) => ({ queue: [...state.queue, track] }));
+      },
+
+      appendToQueue: (tracks, contextLabel = null) => {
+        if (tracks.length === 0) return;
+        set((state) => ({
+          queue: [...state.queue, ...tracks],
+          ...(contextLabel ? { contextLabel } : {}),
+        }));
       },
 
       playNext: (track) => {

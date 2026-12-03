@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { coverUrl, reportPlay } from '../api';
+import type { RadioResponse } from '../../shared/types';
+import { api, coverUrl, reportPlay } from '../api';
 import { useAuth } from '../auth';
 import { resolveTrackSource } from '../offline/db';
 import { toast } from '../ui/toast';
@@ -26,6 +27,7 @@ export function PlayerController() {
   const objectUrlRef = useRef<string | null>(null);
   const sessionRef = useRef<ScrobbleSession | null>(null);
   const lastTimeUpdateRef = useRef(0);
+  const extendingRef = useRef(false);
   const track = useCurrentTrack();
   const { user } = useAuth();
   const isPlaying = usePlayer((state) => state.isPlaying);
@@ -216,7 +218,53 @@ export function PlayerController() {
         void audio.play().catch(() => usePlayer.getState().setPlaying(false));
         return;
       }
-      state.next(true);
+
+      const hasNext = state.index < state.queue.length - 1;
+      if (hasNext || state.repeat === 'all') {
+        state.next(true);
+        return;
+      }
+
+      const seed = state.queue[state.index];
+      if (!seed || extendingRef.current) return;
+      if (!navigator.onLine) {
+        usePlayer.getState().setPlaying(false);
+        return;
+      }
+
+      extendingRef.current = true;
+      const seedId = seed.id;
+      void api
+        .get<RadioResponse>(`/api/tracks/${seedId}/radio?limit=20`)
+        .then((radio) => {
+          const current = usePlayer.getState();
+          if (current.queue[current.index]?.id !== seedId) return;
+          const existing = new Set(current.queue.map((item) => item.id));
+          const extra = radio.items.filter(
+            (item) => item.id !== seedId && !existing.has(item.id),
+          );
+          if (extra.length === 0) {
+            current.setPlaying(false);
+            return;
+          }
+          current.appendToQueue(
+            extra,
+            radio.genre ? `Autoplay · ${radio.genre}` : 'Autoplay',
+          );
+          usePlayer.getState().next(true);
+        })
+        .catch(() => {
+          usePlayer.getState().setPlaying(false);
+          toast(
+            navigator.onLine
+              ? 'Gagal memuat autoplay; antrean berhenti'
+              : 'Autoplay butuh koneksi',
+            'info',
+          );
+        })
+        .finally(() => {
+          extendingRef.current = false;
+        });
     };
 
     const onError = () => {

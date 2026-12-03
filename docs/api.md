@@ -22,6 +22,7 @@ cookie session `nada_session`.
 | GET | `/api/artists?sort=&q=&limit=&offset=` | Daftar artist |
 | GET | `/api/artists/:id` | Artist + top track + album |
 | GET | `/api/tracks?albumId=&artistId=&sort=&q=&limit=&offset=` | Daftar track |
+| GET | `/api/tracks/:id/radio?limit=30` | Antrean radio: seed + genre + acak |
 | GET | `/api/tracks/:id/lyrics` | Lirik dari `.lrc` |
 | GET | `/api/genres` | Genre + jumlah album |
 | GET | `/api/search?q=` | Track/album/artist/playlist |
@@ -40,6 +41,19 @@ cookie session `nada_session`.
 | DELETE | `/api/favorites/:type/:id` | Hapus favorit |
 
 `:type` = `track` | `album` | `artist`.
+
+Respons radio:
+
+```json
+{
+  "seed": { "id": 1, "title": "..." },
+  "genre": "Pop",
+  "items": [{ "id": 1, "title": "..." }, { "id": 2, "title": "..." }]
+}
+```
+
+`items` selalu dimulai dengan seed, tanpa duplikat, diprioritaskan dari genre
+yang sama lalu track acak dari seluruh library.
 
 ## Playlist
 

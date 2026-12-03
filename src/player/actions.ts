@@ -1,5 +1,11 @@
-import { useCallback } from 'react';
-import type { AlbumDetail, ArtistDetail, PlaylistDetail, Track } from '../../shared/types';
+import { useCallback, useRef } from 'react';
+import type {
+  AlbumDetail,
+  ArtistDetail,
+  PlaylistDetail,
+  RadioResponse,
+  Track,
+} from '../../shared/types';
 import { api } from '../api';
 import { toast } from '../ui/toast';
 import { usePlayer } from './store';
@@ -11,6 +17,46 @@ function shuffled<T>(items: T[]): T[] {
     [copy[index], copy[random]] = [copy[random]!, copy[index]!];
   }
   return copy;
+}
+
+export function usePlayRadio() {
+  const playQueue = usePlayer((state) => state.playQueue);
+  const appendToQueue = usePlayer((state) => state.appendToQueue);
+  const requestId = useRef(0);
+
+  return useCallback(
+    async (track: Track) => {
+      const id = ++requestId.current;
+      playQueue([track], 0, track.albumTitle);
+      if (!navigator.onLine) {
+        toast('Radio butuh koneksi; memutar lagu ini saja', 'info');
+        return;
+      }
+
+      try {
+        const radio = await api.get<RadioResponse>(`/api/tracks/${track.id}/radio?limit=30`);
+        if (requestId.current !== id) return;
+        const current = usePlayer.getState();
+        if (current.queue[current.index]?.id !== track.id) return;
+        const seen = new Set<number>([track.id]);
+        const extras = radio.items.filter((item) => {
+          if (seen.has(item.id)) return false;
+          seen.add(item.id);
+          return true;
+        });
+        if (extras.length > 0) {
+          appendToQueue(
+            extras,
+            radio.genre ? `Radio · ${radio.genre}` : `Radio · ${track.artistName}`,
+          );
+        }
+      } catch {
+        if (requestId.current !== id) return;
+        toast('Gagal memuat radio; memutar lagu ini saja', 'info');
+      }
+    },
+    [appendToQueue, playQueue],
+  );
 }
 
 export function usePlayAlbum() {

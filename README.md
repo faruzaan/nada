@@ -14,6 +14,8 @@ the audio files.
 - Albums, artists, tracks, genres, FTS5 search.
 - Multi-user playlists, liked songs, queue, shuffle/repeat.
 - Persistent player with Media Session (Bluetooth/head-unit controls).
+- Autoplay/radio: playing one track fills the queue by genre + random; end of
+  a context queue continues automatically.
 - Synced lyrics from `.lrc` sidecars.
 - Installable PWA with album/playlist offline downloads.
 - Car Mode: large controls, wake lock, fullscreen, voice commands.

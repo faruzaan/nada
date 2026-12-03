@@ -58,6 +58,9 @@ flowchart TB
    Tidak ada transcode pada MVP (library MP3).
 5. **Playback** — satu elemen `<audio>` global; queue disimpan di localStorage;
    Media Session mengirim metadata ke head unit/lock screen.
+   Play satu track memanggil `/api/tracks/:id/radio` untuk mengisi antrean
+   (genre lalu acak); saat antrean konteks habis, batch radio berikutnya
+   di-append otomatis.
 6. **Offline** — unduhan album/playlist disimpan di IndexedDB (Dexie). Saat
    offline, player memakai blob URL; app shell dilayani service worker.
 7. **Car Mode** — route `/car` memakai kontrol besar, wake lock, fullscreen, dan

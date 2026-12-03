@@ -68,6 +68,20 @@ describe('library API', () => {
       .expect('Accept-Ranges', 'bytes');
   });
 
+  it('builds a genre-first radio queue without duplicates', async () => {
+    const tracks = await fixture.agent.get('/api/tracks?limit=10').expect(200);
+    const seed = tracks.body.items.find((track: { title: string }) => track.title === 'First Song');
+    const radio = await fixture.agent
+      .get(`/api/tracks/${seed.id}/radio?limit=10`)
+      .expect(200);
+    expect(radio.body.seed.id).toBe(seed.id);
+    expect(radio.body.genre).toBe('Pop');
+    expect(radio.body.items[0].id).toBe(seed.id);
+    expect(radio.body.items.length).toBeGreaterThan(1);
+    const ids = radio.body.items.map((track: { id: number }) => track.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it('returns synced lyrics', async () => {
     const tracks = await fixture.agent.get('/api/tracks?limit=10').expect(200);
     const first = tracks.body.items.find((track: { title: string }) => track.title === 'First Song');

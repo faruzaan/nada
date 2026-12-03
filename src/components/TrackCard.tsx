@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom';
 import type { Track } from '../../shared/types';
+import { usePlayRadio } from '../player/actions';
 import { usePlayer, useCurrentTrack } from '../player/store';
 import { Cover } from './Cover';
 import { PlayButton } from './PlayButton';
 
 export function TrackCard({ track }: { track: Track }) {
+  const playRadio = usePlayRadio();
   const current = useCurrentTrack();
   const isPlaying = usePlayer((state) => state.isPlaying);
   const active = current?.id === track.id;
@@ -27,7 +29,7 @@ export function TrackCard({ track }: { track: Track }) {
           className="media-card__play"
           onClick={() => {
             if (active) usePlayer.getState().toggle();
-            else usePlayer.getState().playTrack(track, track.albumTitle);
+            else void playRadio(track);
           }}
         />
       </div>

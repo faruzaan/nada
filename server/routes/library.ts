@@ -9,6 +9,7 @@ import {
   getAlbumDetail,
   getArtist,
   getHome,
+  getRadio,
   getTrack,
   listAlbums,
   listArtists,
@@ -84,6 +85,16 @@ export function createLibraryRouter(db: Db, _config: AppConfig): Router {
         offset: parseOffset(req.query.offset),
       });
       res.json(result);
+    }),
+  );
+
+  router.get(
+    '/tracks/:id/radio',
+    asyncHandler(async (req, res) => {
+      const trackId = parseId(req.params.id, 'track id');
+      const radio = getRadio(db, req.user!.id, trackId, parseLimit(req.query.limit, 30, 50));
+      if (!radio) notFound('Track tidak ditemukan');
+      res.json(radio);
     }),
   );
 

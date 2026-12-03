@@ -98,6 +98,12 @@ export interface HomeData {
   likedCount: number;
 }
 
+export interface RadioResponse {
+  seed: Track;
+  genre: string | null;
+  items: Track[];
+}
+
 export interface SearchResults {
   tracks: Track[];
   albums: AlbumSummary[];

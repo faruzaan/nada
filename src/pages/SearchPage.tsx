@@ -12,6 +12,7 @@ import { RowSkeleton } from '../components/Skeleton';
 import { TrackRow } from '../components/TrackRow';
 import { useDebounce } from '../lib/useDebounce';
 import { useOnline } from '../lib/useOnline';
+import { usePlayRadio } from '../player/actions';
 import { usePlayer, useCurrentTrack } from '../player/store';
 
 type Tab = 'all' | 'tracks' | 'albums' | 'artists' | 'playlists';
@@ -42,7 +43,7 @@ export function SearchPage() {
   const [tab, setTab] = useState<Tab>('all');
   const [recent, setRecent] = useState(readRecent);
   const online = useOnline();
-  const playQueue = usePlayer((state) => state.playQueue);
+  const playRadio = usePlayRadio();
   const current = useCurrentTrack();
 
   useEffect(() => {
@@ -80,13 +81,11 @@ export function SearchPage() {
   }
 
   function playTrack(track: Track) {
-    const tracks = search.data?.tracks ?? [track];
-    const index = Math.max(0, tracks.findIndex((item) => item.id === track.id));
     if (current?.id === track.id) {
       usePlayer.getState().toggle();
       return;
     }
-    playQueue(tracks, index, 'Hasil pencarian');
+    void playRadio(track);
   }
 
   const tabs: { id: Tab; label: string; count?: number }[] = [

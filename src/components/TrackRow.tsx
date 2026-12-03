@@ -4,6 +4,7 @@ import {
   ListPlus,
   Play,
   Plus,
+  Radio,
   Trash2,
   UserRound,
   Volume2,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { Track } from '../../shared/types';
 import { formatDuration } from '../lib/display';
+import { usePlayRadio } from '../player/actions';
 import { usePlayer, useCurrentTrack } from '../player/store';
 import { useUI } from '../ui/ui';
 import { Cover } from './Cover';
@@ -46,12 +48,18 @@ export function TrackRow({
   const toggle = usePlayer((state) => state.toggle);
   const playNext = usePlayer((state) => state.playNext);
   const addToQueue = usePlayer((state) => state.addToQueue);
+  const playRadio = usePlayRadio();
   const openAddToPlaylist = useUI((state) => state.openAddToPlaylist);
   const active = current?.id === track.id;
   const playing = active && isPlaying;
 
   const items: MenuItem[] = [
     { label: 'Putar', icon: <Play size={16} />, onSelect: onPlay },
+    {
+      label: 'Putar radio',
+      icon: <Radio size={16} />,
+      onSelect: () => void playRadio(track),
+    },
     { label: 'Putar berikutnya', icon: <ListPlus size={16} />, onSelect: () => playNext(track) },
     { label: 'Tambah ke antrean', icon: <ListMusic size={16} />, onSelect: () => addToQueue(track) },
     {

@@ -8,6 +8,7 @@ import type {
   PlaylistDetail,
   PlaylistSummary,
   PlaylistTrack,
+  RadioResponse,
   SearchResults,
   Track,
 } from '../../shared/types';
@@ -247,6 +248,72 @@ export function getTracksByIds(db: Db, userId: number, ids: number[]): Track[] {
     .all(userId, userId, ...ids) as Row[];
   const byId = new Map(rows.map((row) => [num(row.id), mapTrack(row)]));
   return ids.map((id) => byId.get(id)).filter((track): track is Track => Boolean(track));
+}
+
+function splitGenres(value: string | null | undefined): string[] {
+  if (!value) return [];
+  return [...new Set(value.split(',').map((item) => item.trim()).filter(Boolean))];
+}
+
+/**
+ * Build a radio queue for a single track: the seed first, then tracks from the
+ * same genre (randomised), then random discovery from the rest of the library.
+ */
+export function getRadio(
+  db: Db,
+  userId: number,
+  trackId: number,
+  limit = 30,
+): RadioResponse | null {
+  const seed = getTrack(db, userId, trackId);
+  if (!seed) return null;
+
+  const album = db
+    .prepare('SELECT genre FROM albums WHERE id = ?')
+    .get(seed.albumId) as { genre: string | null } | undefined;
+  const terms = splitGenres(album?.genre);
+  const genre = terms[0] ?? null;
+  const ids: number[] = [seed.id];
+  const seen = new Set<number>(ids);
+  const target = Math.max(1, Math.min(limit, 50));
+
+  const addRows = (rows: { id: number }[]): void => {
+    for (const row of rows) {
+      if (ids.length >= target) return;
+      if (seen.has(row.id)) continue;
+      seen.add(row.id);
+      ids.push(row.id);
+    }
+  };
+
+  if (terms.length > 0) {
+    const clauses = terms.map(() => 'al.genre LIKE ?').join(' OR ');
+    const genreLimit = Math.max(1, Math.ceil(target * 0.7));
+    const rows = db
+      .prepare(
+        `SELECT t.id FROM tracks t
+         JOIN albums al ON al.id = t.album_id
+         WHERE t.id != ? AND (${clauses})
+         ORDER BY RANDOM() LIMIT ?`,
+      )
+      .all(trackId, ...terms.map((term) => `%${term}%`), genreLimit) as { id: number }[];
+    addRows(rows);
+  }
+
+  if (ids.length < target) {
+    const rows = db
+      .prepare(
+        `SELECT id FROM tracks WHERE id != ? ORDER BY RANDOM() LIMIT ?`,
+      )
+      .all(trackId, (target - ids.length) * 3) as { id: number }[];
+    addRows(rows);
+  }
+
+  return {
+    seed,
+    genre,
+    items: getTracksByIds(db, userId, ids),
+  };
 }
 
 export function listArtists(
