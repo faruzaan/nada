@@ -142,5 +142,13 @@ describe('playlists, favorites, plays', () => {
     expect(created.body.username).toBe('regular');
     const stats = await fixture.agent.get('/api/admin/stats').expect(200);
     expect(stats.body.tracks).toBe(3);
+
+    const reset = await fixture.agent
+      .post(`/api/admin/users/${created.body.id}/reset-password`)
+      .send({})
+      .expect(200);
+    expect(reset.body.password.length).toBeGreaterThan(8);
+
+    await fixture.agent.delete(`/api/admin/users/${created.body.id}`).expect(200);
   });
 });

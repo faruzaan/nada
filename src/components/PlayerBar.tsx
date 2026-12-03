@@ -119,6 +119,14 @@ export function PlayerBar() {
               label: 'Buka album',
               onSelect: () => navigate(`/album/${track.albumId}`),
             },
+            ...(track.artistId
+              ? [
+                  {
+                    label: 'Buka artist',
+                    onSelect: () => navigate(`/artist/${track.artistId}`),
+                  },
+                ]
+              : []),
           ]}
           className="player-bar__menu"
         />

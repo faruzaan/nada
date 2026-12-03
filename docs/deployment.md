@@ -23,6 +23,9 @@ WATCH_LIBRARY=true
 ENRICHMENT_ENABLED=true
 ```
 
+`NODE_ENV=production` di-set oleh Docker Compose; dev script memakai
+`NODE_ENV=development` agar cookie tidak `Secure` di `http://localhost`.
+
 Pastikan file musik bisa dibaca user container (UID 1000):
 
 ```bash

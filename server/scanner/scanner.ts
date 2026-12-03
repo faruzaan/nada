@@ -319,6 +319,7 @@ export class LibraryScanner {
 
       this.status.filesTotal = audioFiles.length;
       this.status.phase = 'parsing';
+      const audioPaths = new Set(audioFiles.map((file) => file.relPath));
 
       const groups = new Map<string, FileEntry[]>();
       for (const file of audioFiles) {
@@ -328,7 +329,6 @@ export class LibraryScanner {
         groups.set(key, group);
       }
 
-      const seen = new Set<string>();
       let filesSeen = 0;
 
       const upsertArtist = this.db.prepare(
@@ -425,21 +425,28 @@ export class LibraryScanner {
         }
 
         if (coverBuffer) {
-          const cover = await processCover(
-            coverBuffer,
-            album.id,
-            this.config.coversDir,
-            album.cover_hash,
-          );
-          if (cover.changed) {
-            this.db
-              .prepare(
-                `UPDATE albums SET cover_hash = ?, cover_version = cover_version + 1,
-                   color = COALESCE(?, color), updated_at = ? WHERE id = ?`,
-              )
-              .run(cover.hash, cover.color, nowIso(), album.id);
-          } else if (cover.color && !album.color) {
-            this.db.prepare('UPDATE albums SET color = ? WHERE id = ?').run(cover.color, album.id);
+          try {
+            const cover = await processCover(
+              coverBuffer,
+              album.id,
+              this.config.coversDir,
+              album.cover_hash,
+            );
+            if (cover.changed) {
+              this.db
+                .prepare(
+                  `UPDATE albums SET cover_hash = ?, cover_version = cover_version + 1,
+                     color = COALESCE(?, color), updated_at = ? WHERE id = ?`,
+                )
+                .run(cover.hash, cover.color, nowIso(), album.id);
+            } else if (cover.color && !album.color) {
+              this.db.prepare('UPDATE albums SET color = ? WHERE id = ?').run(cover.color, album.id);
+            }
+          } catch (error) {
+            this.logger.warn(
+              { err: error, album: albumTitle },
+              'failed to process album cover',
+            );
           }
         }
 
@@ -480,7 +487,11 @@ export class LibraryScanner {
           ) as { id: number };
 
           if (existing) this.status.tracksUpdated += 1;
-          else this.status.tracksAdded += 1;
+          else {
+            this.status.tracksAdded += 1;
+            // New tracks may need Deezer track numbers / release metadata.
+            this.db.prepare('UPDATE albums SET enriched_at = NULL WHERE id = ?').run(album.id);
+          }
 
           clearTrackArtists.run(track.id);
           const names = artistNames.length > 0 ? artistNames : [albumArtistName];
@@ -491,7 +502,6 @@ export class LibraryScanner {
             insertTrackArtist.run(track.id, Number(artist.id), index);
           });
 
-          seen.add(item.relPath);
           filesSeen += 1;
         }
 
@@ -521,7 +531,9 @@ export class LibraryScanner {
         .all() as { id: number; file_path: string }[];
       const deleteTrack = this.db.prepare('DELETE FROM tracks WHERE id = ?');
       for (const row of existingTracks) {
-        if (!seen.has(row.file_path)) {
+        // Delete only when the file is actually gone. A temporary parse error
+        // keeps the old metadata instead of wiping the track.
+        if (!audioPaths.has(row.file_path)) {
           deleteTrack.run(row.id);
           this.status.tracksRemoved += 1;
         }

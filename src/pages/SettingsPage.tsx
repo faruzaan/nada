@@ -149,6 +149,7 @@ export function SettingsPage() {
         `/api/admin/users/${target.id}/reset-password`,
       );
       setTempPassword({ username: target.username, password: result.password });
+      await queryClient.invalidateQueries({ queryKey: ['admin-users'] });
     } catch (error) {
       toast(error instanceof Error ? error.message : 'Gagal reset password', 'error');
     }

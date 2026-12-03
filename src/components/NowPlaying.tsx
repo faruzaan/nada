@@ -124,6 +124,17 @@ export function NowPlaying() {
                 navigate(`/album/${track.albumId}`);
               },
             },
+            ...(track.artistId
+              ? [
+                  {
+                    label: 'Buka artist',
+                    onSelect: () => {
+                      close();
+                      navigate(`/artist/${track.artistId}`);
+                    },
+                  },
+                ]
+              : []),
           ]}
         />
       </header>
