@@ -4,11 +4,7 @@
 
 # Nada
 
-**Your library. Your rules. Everywhere.**
-
-A self-hosted music player for the desktop, phone, and car head-unit browser.
-Nada reads your music folder directly, keeps metadata in SQLite, and gives it a
-Spotify-like home without uploading anything to the cloud.
+### A self-hosted music player that feels like Spotify — for the library you actually own.
 
 [![Live](https://img.shields.io/badge/live-media.faruzaan.web.id-8B5CF6?style=flat-square)](https://media.faruzaan.web.id)
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=white)](https://react.dev)
@@ -22,20 +18,60 @@ Spotify-like home without uploading anything to the cloud.
 
 </div>
 
----
+> **The short version:** Nada is a full-stack, multi-user music player I built to replace Jellyfin for my own library. It scans **969 tracks**, streams the original files with HTTP Range, builds a radio queue from **sonic similarity**, works offline as a PWA, and has a UI for a car head unit. No cloud. No uploads. No third-party catalogue.
 
-## Why Nada?
+## Why I built it
 
-Most music players either want your files in their cloud or bury your library
-under someone else's catalogue. Nada does the opposite:
+Jellyfin is a great media server, but its music experience still feels like a server, not a player. I wanted something that opens like Spotify, works from my phone and my car, and still treats my folder as the source of truth.
 
-- **Direct library** — your folder is the source of truth; files are never
-  modified.
-- **No upload** — the server streams the original MP3 with HTTP Range.
-- **Fast by default** — ~1,000 tracks indexed in seconds, SQLite + FTS5 search.
-- **Yours on every screen** — desktop, mobile PWA, and a large-touch Car Mode.
-- **Smart radio** — sonic similarity from AudioMuse, not a random shuffle.
-- **Offline first** — album and playlist downloads through IndexedDB.
+So I built Nada around a few rules:
+
+- **The library stays mine.** Audio is never modified or uploaded.
+- **Playback should feel instant.** One persistent `<audio>` element, Range requests, no transcoding on the MVP path.
+- **The queue should make sense.** Genre + random is not radio; sonic similarity is.
+- **Offline is a feature, not a fallback.** Album and playlist downloads live in IndexedDB.
+- **The car is a first-class screen.** Large controls, Media Session, wake lock, voice, and lyrics.
+
+## At a glance
+
+| Metric | Result |
+| :-- | :-- |
+| Library | **969 tracks · 770 albums · 846 artists** |
+| Listener data | **3 users · 16 playlists · 358 play-count rows** migrated from Jellyfin |
+| Sonic index | **966 CLAP audio embeddings** via AudioMuse |
+| Radio mix | **70% sonic · 20% genre/artist · 10% discovery** |
+| Playback | HTTP Range `206`, direct MP3, Media Session |
+| Offline | PWA + IndexedDB blob storage |
+| Tests | **25 Vitest tests passing** |
+| Cloud uploads | **0 bytes** |
+
+## What makes it interesting
+
+### 1. A library that stays yours
+Nada walks the music folder, reads tags and embedded covers with `music-metadata`, caches WebP artwork with `sharp`, and indexes search with SQLite FTS5. The original files are opened read-only and never renamed or retagged.
+
+### 2. Radio that sounds intentional
+Playing one track asks AudioMuse for sonic neighbours, maps the results back to the local library by title + album + artist, then builds a queue with:
+
+```text
+70%  sonic neighbours from AudioMuse
+20%  same genre / artist
+10%  discovery from the rest of the library
+```
+
+The selector also caps **2 tracks per album** and **3 per artist**, and interleaves artists so the queue does not feel like one record on repeat. If AudioMuse is down, a metadata scorer takes over automatically.
+
+### 3. Offline that actually works
+Album and playlist downloads are stored as blobs in IndexedDB through Dexie. The player resolves a blob URL when offline, keeps a per-user namespace, and exposes storage usage + cleanup in the UI. The app shell is cached by Workbox.
+
+### 4. Car Mode
+A dedicated `/car` route with oversized controls, fullscreen, Wake Lock, Media Session, voice commands, and synced lyrics. The landscape layout is tuned for a phone in a head unit: compact artwork, large transport controls, no wasted vertical space.
+
+### 5. Remote control across devices
+Every browser registers as a device. Transport commands travel over Server-Sent Events, so one device can play/pause, seek, change volume, shuffle, or repeat another device on the same account.
+
+### 6. Migration without losing history
+A one-off import reads the Jellyfin SQLite database read-only, creates the same users with temporary passwords, maps tracks by relative path, imports playlists and play counts, and preserves “last played” so the new home screen is not empty.
 
 ## Screenshots
 
@@ -45,61 +81,13 @@ under someone else's catalogue. Nada does the opposite:
 | **Playlist** | **Synced lyrics** |
 | ![Playlist](docs/screenshots/playlist.webp) | ![Lyrics](docs/screenshots/lyrics.webp) |
 
-## Features
-
-| Area | What you get |
-| :-- | :-- |
-| **Library** | Albums, artists, tracks, genres, FTS5 search, infinite scroll |
-| **Player** | Persistent `<audio>`, queue, seek, volume, shuffle, repeat |
-| **Radio** | Sonic neighbours, genre/artist affinity, discovery, diversity caps |
-| **Playlists** | Multi-user, drag reorder, add/remove, shared playlists |
-| **Liked Songs** | Per-user favourites, synced across the UI |
-| **Lyrics** | Synced `.lrc` sidecars with click-to-seek |
-| **Offline** | Download album/playlist, blob playback, storage manager |
-| **PWA** | Installable, app shell caching, auto update |
-| **Car Mode** | Huge controls, Media Session, wake lock, fullscreen, voice, synced lyrics |
-| **Remote control** | Control another logged-in device from the top bar |
-| **Metadata** | Deezer enrichment for track numbers, year, genre |
-| **Migration** | Import Jellyfin users, playlists, play counts, last played |
-| **Deploy** | Docker Compose, nginx, Cloudflare-ready |
-
-## Smart radio
-
-When you play a single track, Nada does not fall back to a random mix. It builds
-a radio queue with three layers:
-
-| Layer | Share | Source |
-| :-- | :--: | :-- |
-| **Sonic neighbours** | 70% | AudioMuse CLAP embeddings |
-| **Genre / artist** | 20% | Local metadata + play history |
-| **Discovery** | 10% | Rest of the library |
-
-The queue is capped at **2 tracks per album** and **3 per artist** so it keeps
-moving instead of looping one record. AudioMuse is optional: if it is offline,
-Nada falls back to metadata scoring automatically.
-
-```text
-AudioMuse /api/similar_tracks
-        │
-        ▼
-match title + album + artist
-        │
-        ▼
-70% sonic  +  20% affinity  +  10% discovery
-        │
-        ▼
-diversity caps → 30-track radio queue
-```
-
-The same engine extends the queue when an album or playlist ends.
-
 ## Architecture
 
 ```mermaid
 flowchart TB
     subgraph Client["Browser / PWA"]
         UI[React 19 app]
-        PLAYER[Audio + Media Session]
+        PLAYER[Persistent audio + Media Session]
         IDB[(Dexie offline audio)]
         SW[Workbox app shell]
     end
@@ -108,7 +96,7 @@ flowchart TB
         RP[nginx :443]
         subgraph Nada["Docker: nada"]
             API[Node 22 · Express 5]
-            DB[(SQLite)]
+            DB[(SQLite + FTS5)]
             COV[(WebP covers)]
         end
         LIB[(Music folder · read-only)]
@@ -126,11 +114,20 @@ flowchart TB
     API -->|sonic neighbours| AM
 ```
 
-## Quick start
+## Stack
 
-### Development
+| Layer | Choice |
+| :-- | :-- |
+| Web | React 19, Vite, TypeScript, TanStack Query, Zustand, Dexie |
+| UI | Editorial dark theme, Fraunces + Space Grotesk + Space Mono |
+| API | Node 22, Express 5, better-sqlite3, music-metadata, sharp |
+| Search | SQLite FTS5 |
+| Radio | AudioMuse CLAP embeddings + metadata fallback |
+| Auth | scrypt + HttpOnly session cookies, multi-user |
+| Deploy | Docker Compose, nginx, Cloudflare |
+| PWA | vite-plugin-pwa / Workbox |
 
-Requirements: **Node 22.12+**, **ffmpeg** (fixtures), and a music folder.
+## Run it
 
 ```bash
 cd /home/ubuntu/projects/nada
@@ -145,89 +142,31 @@ npm run dev
 
 Open `http://localhost:5173`. The API listens on `:8300`; Vite proxies `/api`.
 
-### Production (Docker)
+For production:
 
 ```bash
-cp .env.example .env
-# fill SESSION_SECRET, PUBLIC_URL, AUDIOMUSE_* if used
-
 docker compose build
 docker compose up -d
-
 docker compose exec nada node dist-server/cli.mjs create-user \
   --username Admin --password 'change-me' --admin
 ```
 
-Nada listens on `127.0.0.1:8300`. Put nginx in front with
-[`deploy/nginx-media.conf`](deploy/nginx-media.conf), then apply the Cloudflare
-rule from [the deployment guide](docs/deployment.md).
-
-> **Cloudflare:** bypass cache for `media.faruzaan.web.id` and disable Rocket
-> Loader. Audio uses authenticated cookie requests and sends
-> `Cache-Control: private, no-store`.
-
-## Configuration
-
-| Variable | Default | Description |
-| :-- | :-- | :-- |
-| `PORT` | `8300` | API port |
-| `MUSIC_DIR` | `/var/lib/jellyfin/Music` | Read-only music library |
-| `DATA_DIR` | `./data` | SQLite + cover cache |
-| `PUBLIC_URL` | `http://localhost:5173` | Origin for session cookies / CSRF |
-| `SESSION_SECRET` | dev fallback | **Change in production** |
-| `SESSION_TTL_DAYS` | `30` | Session lifetime |
-| `SCAN_ON_START` | `true` | Scan library on boot |
-| `WATCH_LIBRARY` | `true` | Watch for new files |
-| `ENRICHMENT_ENABLED` | `true` | Deezer metadata enrichment |
-| `AUDIOMUSE_ENABLED` | `true` | Enable sonic radio |
-| `AUDIOMUSE_URL` | empty | e.g. `http://host.docker.internal:8005` |
-| `AUDIOMUSE_API_TOKEN` | empty | Bearer token for AudioMuse |
-
-## CLI
-
-```bash
-npm run cli -- stats
-npm run cli -- scan
-npm run cli -- enrich
-npm run cli -- backup
-npm run cli -- create-user --username Admin --password 'change-me' --admin
-npm run cli -- set-password --username Admin
-npm run cli -- import-jellyfin --db /var/lib/jellyfin/data/jellyfin.db --dry-run
-npm run cli -- import-jellyfin --db /var/lib/jellyfin/data/jellyfin.db
-```
+Nada listens on `127.0.0.1:8300`. Put nginx in front using
+[`deploy/nginx-media.conf`](deploy/nginx-media.conf); see
+[`docs/deployment.md`](docs/deployment.md) for cutover, Cloudflare, backup, and
+rollback.
 
 ## Testing
 
 ```bash
 npm run typecheck
 npm test               # 25 Vitest tests
-npm run test:e2e       # Playwright, if configured
+npm run build
 npm run smoke          # live deployment smoke test
 ```
 
 Covered: auth, scanner, Range streaming, covers, lyrics, playlists, favourites,
-play history, radio matching, diversity caps, and radio fallback.
-
-## Project layout
-
-```text
-nada/
-├── src/                 # React app
-│   ├── components/      # UI primitives
-│   ├── pages/           # routes
-│   ├── player/          # store + audio controller + radio actions
-│   └── offline/         # Dexie downloads
-├── server/
-│   ├── routes/          # Express API
-│   ├── scanner/         # library scan, covers, lyrics, enrichment
-│   ├── services/        # library, AudioMuse, radio selection
-│   └── migration/       # Jellyfin import
-├── shared/              # types + formatting
-├── tests/               # Vitest + fixtures
-├── deploy/              # nginx + systemd
-├── docs/                # screenshots + guides
-└── docker-compose.yml
-```
+play history, radio matching, diversity caps, radio fallback, remote devices.
 
 ## Roadmap
 
@@ -236,10 +175,36 @@ nada/
 - [x] Jellyfin migration
 - [x] Deezer enrichment
 - [x] Sonic radio with AudioMuse
+- [x] Remote control across devices
 - [ ] Transcoding for FLAC/ALAC
 - [ ] Last.fm / ListenBrainz scrobble
 - [ ] Native Android Auto / CarPlay wrapper
 - [ ] Mood-based radio (Party, Chill, Sad)
+
+## LinkedIn announcement
+
+Siap copy-paste ke LinkedIn:
+
+```text
+Saya baru selesai membangun Nada — music player self-hosted untuk library musik pribadi.
+
+Tujuannya sederhana: menggantikan Jellyfin untuk musik dengan pengalaman yang terasa seperti Spotify, tanpa memindahkan file ke cloud.
+
+Yang menarik dari proses build ini:
+• Scanner library + SQLite FTS5 untuk 969 track
+• Radio pintar lewat AudioMuse: 70% kemiripan sonik, 20% genre/artist, 10% discovery
+• PWA offline dengan IndexedDB
+• Car Mode untuk head unit, Media Session, wake lock, dan lirik sinkron
+• Remote control antar device lewat Server-Sent Events
+• Migrasi user, playlist, dan play count dari Jellyfin
+
+Stack: React 19, TypeScript, Node 22, Express, SQLite, Docker, nginx, Cloudflare.
+
+Repo: https://github.com/faruzaan/nada
+Live: https://media.faruzaan.web.id
+
+#buildinpublic #selfhosted #homelab #reactjs #nodejs #sqlite #pwa
+```
 
 ## License
 
