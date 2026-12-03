@@ -131,10 +131,23 @@ export function createApp(deps: AppDependencies): Express {
     app.use(
       express.static(webDist, {
         index: false,
-        maxAge: '1y',
-        immutable: true,
         setHeaders: (res, filePath) => {
-          if (path.extname(filePath) === '.html') res.setHeader('Cache-Control', 'no-cache');
+          const extension = path.extname(filePath);
+          const base = path.basename(filePath);
+          // Never let the service worker or manifest get pinned by HTTP
+          // caches: otherwise a deployed update can wait forever behind an old
+          // sw.js that is still marked immutable.
+          if (
+            extension === '.html' ||
+            extension === '.webmanifest' ||
+            base === 'sw.js' ||
+            /^sw-[^/]+\.js$/.test(base) ||
+            base.startsWith('workbox-')
+          ) {
+            res.setHeader('Cache-Control', 'no-cache');
+            return;
+          }
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
         },
       }),
     );

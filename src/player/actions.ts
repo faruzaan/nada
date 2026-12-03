@@ -49,6 +49,7 @@ export function usePlayRadio() {
             extras,
             radio.genre ? `Radio · ${radio.genre}` : `Radio · ${track.artistName}`,
           );
+          toast(`Radio siap · ${extras.length + 1} lagu`, 'success');
         }
       } catch {
         if (requestId.current !== id) return;

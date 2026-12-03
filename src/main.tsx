@@ -9,12 +9,10 @@ import App from './App';
 import { AuthProvider } from './auth';
 import { queryClient } from './query';
 
-const updateSW = registerSW({
+registerSW({
   immediate: true,
-  onNeedRefresh() {
-    if (window.confirm('Versi baru Nada tersedia. Muat ulang sekarang?')) {
-      void updateSW(true);
-    }
+  onRegisterError(error) {
+    console.warn('Service worker gagal didaftarkan', error);
   },
 });
 

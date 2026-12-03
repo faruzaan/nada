@@ -70,6 +70,7 @@ export function NowPlaying() {
   const toggleShuffle = usePlayer((state) => state.toggleShuffle);
   const cycleRepeat = usePlayer((state) => state.cycleRepeat);
   const contextLabel = usePlayer((state) => state.contextLabel);
+  const queueLength = usePlayer((state) => state.queue.length);
   const openAddToPlaylist = useUI((state) => state.openAddToPlaylist);
   const [tab, setTab] = useState<Tab>('now');
   const touchStart = useRef<number | null>(null);
@@ -233,6 +234,7 @@ export function NowPlaying() {
               onClick={() => setTab('queue')}
             >
               <ListMusic size={15} /> Antrean
+              {queueLength > 0 && <span className="tab-count">{queueLength}</span>}
             </button>
           </div>
 

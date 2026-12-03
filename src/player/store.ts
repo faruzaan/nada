@@ -190,7 +190,7 @@ export const usePlayer = create<PlayerState>()(
         }
 
         if (nextIndex >= state.queue.length) {
-          if (state.repeat === 'all' || !automatic) nextIndex = 0;
+          if (state.repeat === 'all') nextIndex = 0;
           else {
             set({ isPlaying: false, currentTime: state.duration });
             return;

@@ -251,6 +251,7 @@ export function PlayerController() {
             extra,
             radio.genre ? `Autoplay · ${radio.genre}` : 'Autoplay',
           );
+          toast(`Autoplay menambahkan ${extra.length} lagu`, 'info');
           usePlayer.getState().next(true);
         })
         .catch(() => {

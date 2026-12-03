@@ -65,6 +65,7 @@ export function PlayerBar() {
   const shuffle = usePlayer((state) => state.shuffle);
   const repeat = usePlayer((state) => state.repeat);
   const rightPanel = usePlayer((state) => state.rightPanel);
+  const queueLength = usePlayer((state) => state.queue.length);
   const toggle = usePlayer((state) => state.toggle);
   const next = usePlayer((state) => state.next);
   const prev = usePlayer((state) => state.prev);
@@ -189,10 +190,11 @@ export function PlayerBar() {
           type="button"
           className={`icon-button ${rightPanel === 'queue' ? 'is-active' : ''}`}
           onClick={() => setRightPanel(rightPanel === 'queue' ? null : 'queue')}
-          aria-label="Antrean"
-          title="Antrean"
+          aria-label={`Antrean (${queueLength} lagu)`}
+          title={`Antrean (${queueLength} lagu)`}
         >
           <ListMusic size={18} />
+          {queueLength > 0 && <span className="queue-count">{queueLength}</span>}
         </button>
         <div className="volume-control">
           <button type="button" className="icon-button" onClick={toggleMute} aria-label="Bisukan">

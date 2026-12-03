@@ -15,6 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import type { AdminStats, User } from '../../shared/types';
+import { APP_VERSION } from '../../shared/version';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { EmptyState } from '../components/EmptyState';
@@ -390,7 +391,7 @@ export function SettingsPage() {
         </div>
         <p className="muted">
           Nada membaca folder musik secara langsung, menyimpan metadata di SQLite, dan tidak
-          mengubah file musikmu. Versi 0.1.0.
+          mengubah file musikmu. Versi {APP_VERSION}.
         </p>
       </section>
 
