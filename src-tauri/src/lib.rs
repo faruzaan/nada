@@ -1,3 +1,4 @@
+use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use tauri::menu::{Menu, MenuItem};
@@ -7,6 +8,33 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 use tauri_plugin_updater::UpdaterExt;
 
 static MINI: AtomicBool = AtomicBool::new(false);
+
+/// Append a line to the desktop log file.
+///
+/// On Windows GUI-subsystem builds there is no console, so runtime failures are
+/// invisible. Everything important is written to
+/// `%LOCALAPPDATA%\Nada\nada.log` so the app can be diagnosed after the fact.
+fn log_line(message: &str) {
+    let dir = std::env::var_os("LOCALAPPDATA")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir)
+        .join("Nada");
+    let _ = std::fs::create_dir_all(&dir);
+    let path = dir.join("nada.log");
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+    {
+        let _ = writeln!(file, "{message}");
+    }
+}
+
+fn install_panic_hook() {
+    std::panic::set_hook(Box::new(|info| {
+        log_line(&format!("panic: {info}"));
+    }));
+}
 
 fn show_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
@@ -56,37 +84,76 @@ fn check_updates(app: &AppHandle) {
     let handle = app.clone();
     tauri::async_runtime::spawn(async move {
         let Ok(updater) = handle.updater() else {
+            log_line("updater: unavailable");
             return;
         };
         let Ok(Some(update)) = updater.check().await else {
+            log_line("updater: no update");
             return;
         };
+        log_line(&format!("updater: installing {}", update.version));
         if update
             .download_and_install(|_, _| {}, || {})
             .await
             .is_ok()
         {
+            log_line("updater: installed, restarting");
             handle.restart();
+        } else {
+            log_line("updater: install failed");
         }
     });
 }
 
+fn register_shortcut(
+    app: &AppHandle,
+    label: &str,
+    shortcut: Shortcut,
+    action: impl Fn(&AppHandle) + Send + Sync + 'static,
+) {
+    if let Err(error) = app.global_shortcut().on_shortcut(shortcut, move |app, _s, event| {
+        if event.state == ShortcutState::Pressed {
+            action(app);
+        }
+    }) {
+        log_line(&format!("shortcut {label} unavailable: {error}"));
+    } else {
+        log_line(&format!("shortcut {label} registered"));
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    install_panic_hook();
+    log_line("nada: starting");
+
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             show_window(app);
         }))
         .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let handle = app.handle().clone();
+            log_line("nada: setup start");
+
+            // Make sure the window is visible even if window-state restored a
+            // hidden/minimized state from a previous close-to-tray session.
+            if let Some(window) = app.get_webview_window("main") {
+                if let Ok(image) = tauri::image::Image::from_bytes(include_bytes!("../icons/icon.png"))
+                {
+                    let _ = window.set_icon(image);
+                }
+                let _ = window.show();
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+            }
 
             let show = MenuItem::with_id(app, "show", "Show Nada", true, None::<&str>)?;
             let play = MenuItem::with_id(app, "play", "Play / Pause", true, None::<&str>)?;
             let next = MenuItem::with_id(app, "next", "Next", true, None::<&str>)?;
-            let previous =
-                MenuItem::with_id(app, "previous", "Previous", true, None::<&str>)?;
+            let previous = MenuItem::with_id(app, "previous", "Previous", true, None::<&str>)?;
             let mini = MenuItem::with_id(app, "mini", "Mini Player", true, None::<&str>)?;
             let normal = MenuItem::with_id(app, "normal", "Normal Window", true, None::<&str>)?;
             let update = MenuItem::with_id(app, "update", "Check for Updates", true, None::<&str>)?;
@@ -99,10 +166,9 @@ pub fn run() {
             let icon = app
                 .default_window_icon()
                 .cloned()
-                .ok_or("Nada: missing default window icon")?;
+                .or_else(|| tauri::image::Image::from_bytes(include_bytes!("../icons/icon.png")).ok());
 
-            TrayIconBuilder::with_id("main-tray")
-                .icon(icon)
+            let mut tray = TrayIconBuilder::with_id("main-tray")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {
@@ -125,53 +191,43 @@ pub fn run() {
                     {
                         show_window(tray.app_handle());
                     }
-                })
-                .build(app)?;
+                });
+            if let Some(icon) = icon {
+                tray = tray.icon(icon);
+            } else {
+                log_line("tray: no icon available");
+            }
+            match tray.build(app) {
+                Ok(_) => log_line("tray: ready"),
+                Err(error) => log_line(&format!("tray: failed to build: {error}")),
+            }
 
-            if let Err(error) = app.global_shortcut().on_shortcut(
+            register_shortcut(
+                &handle,
+                "play/pause",
                 Shortcut::new(None, Code::MediaPlayPause),
-                |app, _shortcut, event| {
-                    if event.state == ShortcutState::Pressed {
-                        media(app, "toggle");
-                    }
-                },
-            ) {
-                eprintln!("Nada: media play/pause shortcut unavailable: {error}");
-            }
-            if let Err(error) = app.global_shortcut().on_shortcut(
+                |app| media(app, "toggle"),
+            );
+            register_shortcut(
+                &handle,
+                "next",
                 Shortcut::new(None, Code::MediaTrackNext),
-                |app, _shortcut, event| {
-                    if event.state == ShortcutState::Pressed {
-                        media(app, "next");
-                    }
-                },
-            ) {
-                eprintln!("Nada: media next shortcut unavailable: {error}");
-            }
-            if let Err(error) = app.global_shortcut().on_shortcut(
+                |app| media(app, "next"),
+            );
+            register_shortcut(
+                &handle,
+                "previous",
                 Shortcut::new(None, Code::MediaTrackPrevious),
-                |app, _shortcut, event| {
-                    if event.state == ShortcutState::Pressed {
-                        media(app, "prev");
-                    }
-                },
-            ) {
-                eprintln!("Nada: media previous shortcut unavailable: {error}");
-            }
-            if let Err(error) = app.global_shortcut().on_shortcut(
-                Shortcut::new(
-                    Some(Modifiers::CONTROL | Modifiers::SHIFT),
-                    Code::KeyM,
-                ),
-                |app, _shortcut, event| {
-                    if event.state == ShortcutState::Pressed {
-                        toggle_mini(app);
-                    }
-                },
-            ) {
-                eprintln!("Nada: mini player shortcut unavailable: {error}");
-            }
+                |app| media(app, "prev"),
+            );
+            register_shortcut(
+                &handle,
+                "mini (Ctrl+Shift+M)",
+                Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyM),
+                |app| toggle_mini(app),
+            );
 
+            log_line("nada: setup done");
             check_updates(&handle);
             Ok(())
         })

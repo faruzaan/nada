@@ -37,8 +37,8 @@ npm run desktop:build
 Artifacts:
 
 ```text
-src-tauri/target/release/bundle/nsis/Nada_0.2.1_x64-setup.exe
-src-tauri/target/release/bundle/msi/Nada_0.2.1_x64_en-US.msi
+src-tauri/target/release/bundle/nsis/Nada_0.2.2_x64-setup.exe
+src-tauri/target/release/bundle/msi/Nada_0.2.2_x64_en-US.msi
 ```
 
 ## Release via GitHub Actions
@@ -51,8 +51,8 @@ Workflow: `.github/workflows/desktop.yml`
 2. Bump version di `src-tauri/tauri.conf.json` dan `src-tauri/Cargo.toml`.
 3. Push tag:
    ```bash
-   git tag v0.2.1
-   git push origin v0.2.1
+   git tag v0.2.2
+   git push origin v0.2.2
    ```
 4. GitHub Actions membuild NSIS + MSI, lalu upload ke draft release.
 5. Publish release setelah smoke test.
@@ -67,6 +67,27 @@ https://github.com/faruzaan/nada/releases/latest/download/latest.json
 
 Private key **jangan di-commit**. Simpan di password manager dan GitHub
 Secrets. Public key sudah tertanam di `src-tauri/tauri.conf.json`.
+
+## Troubleshooting
+
+If the app exits immediately after launch, read the desktop log:
+
+```text
+%LOCALAPPDATA%\Nada\nada.log
+```
+
+The app writes setup steps, tray/shortcut status, updater state, and panic
+messages there. A panic during `setup` used to make the Windows GUI app exit
+silently; logging now makes it visible.
+
+Common causes:
+
+- A native plugin is used in Rust without being registered in `run()`. Every
+  extension such as `app.global_shortcut()` needs its plugin added first.
+- The tray or global media key registration fails. Both are now non-fatal and
+  only logged.
+- `window-state` restores a hidden window. Nada explicitly shows and focuses
+  the window during setup.
 
 ## Notes
 
