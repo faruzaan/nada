@@ -21,6 +21,17 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Upgrade npm
+        run: npm install -g npm@11
+
+      - name: Verify toolchain
+        run: |
+          node --version
+          npm --version
+
+      - name: Clear npm cache
+        run: npm cache clean --force
+
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: swatinem/rust-cache@v2
@@ -28,7 +39,9 @@ jobs:
           workspaces: "src-tauri -> target"
 
       - name: Install npm dependencies
-        run: npm ci
+        run: npm ci --no-audit --no-fund --ignore-scripts
+        env:
+          npm_config_foreground_scripts: "true"
 
       - name: Build Windows bundles
         uses: tauri-apps/tauri-action@v0
