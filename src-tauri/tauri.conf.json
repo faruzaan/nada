@@ -1,0 +1,68 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Nada",
+  "version": "0.2.0",
+  "identifier": "id.faruzaan.nada",
+  "mainBinaryName": "Nada",
+  "build": {
+    "beforeDevCommand": "",
+    "beforeBuildCommand": "",
+    "devUrl": "https://media.faruzaan.web.id",
+    "frontendDist": "https://media.faruzaan.web.id"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "security": {
+      "csp": null,
+      "capabilities": ["default"]
+    },
+    "windows": [
+      {
+        "label": "main",
+        "title": "Nada",
+        "url": "https://media.faruzaan.web.id",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 960,
+        "minHeight": 640,
+        "resizable": true,
+        "fullscreen": false,
+        "visible": true,
+        "center": true
+      }
+    ]
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi"],
+    "createUpdaterArtifacts": true,
+    "publisher": "faruzaan",
+    "category": "Music",
+    "shortDescription": "Self-hosted music player for your personal library",
+    "longDescription": "Nada is a self-hosted music player for desktop, mobile, and car head-unit browsers.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEI5MTU4QjE5RkQ2RDJGOTIKUldTU0wyMzlHWXNWdWFIMnBRNVRtTmlkUys1UmtFck5FL0VrSEhKTDRoUkpXMkpsaXlmZENPRjgK",
+      "endpoints": [
+        "https://github.com/faruzaan/nada/releases/latest/download/latest.json"
+      ]
+    }
+  }
+}

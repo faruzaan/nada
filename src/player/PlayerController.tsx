@@ -303,6 +303,38 @@ export function PlayerController() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    const onDesktopMedia = (event: Event) => {
+      const action = (event as CustomEvent<string>).detail;
+      const player = usePlayer.getState();
+      switch (action) {
+        case 'toggle':
+          player.toggle();
+          break;
+        case 'play':
+          player.setPlaying(true);
+          break;
+        case 'pause':
+          player.setPlaying(false);
+          break;
+        case 'next':
+          player.next();
+          break;
+        case 'prev':
+          player.prev();
+          break;
+        case 'shuffle':
+          player.toggleShuffle();
+          break;
+        case 'repeat':
+          player.cycleRepeat();
+          break;
+      }
+    };
+    window.addEventListener('nada:media', onDesktopMedia);
+    return () => window.removeEventListener('nada:media', onDesktopMedia);
+  }, []);
+
+  useEffect(() => {
     return () => {
       if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
     };

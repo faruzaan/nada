@@ -14,7 +14,7 @@
 [![PWA](https://img.shields.io/badge/PWA-ready-22D3EE?style=flat-square)](https://web.dev/progressive-web-apps)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com)
 
-[Bahasa Indonesia](README.id.md) · [Architecture](docs/architecture.md) · [Deployment](docs/deployment.md) · [API](docs/api.md)
+[Bahasa Indonesia](README.id.md) · [Architecture](docs/architecture.md) · [Deployment](docs/deployment.md) · [API](docs/api.md) · [Desktop](docs/desktop.md)
 
 </div>
 
@@ -42,6 +42,7 @@ So I built Nada around a few rules:
 | Offline | Installable PWA with album/playlist downloads in IndexedDB |
 | Car Mode | Large controls, Wake Lock, fullscreen, voice commands, synced lyrics |
 | Remote control | Control another logged-in device on the same account via SSE |
+| Desktop app | Tauri v2 client for Windows: tray, media keys, mini player, auto-update |
 | Multi-user | Separate playlists, liked songs, and play history per user |
 | Migration | Import Jellyfin users, playlists, play counts, and last played |
 | Deployment | Docker Compose, nginx, Cloudflare |

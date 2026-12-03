@@ -1,0 +1,75 @@
+# Desktop app
+
+Target: **Windows first**. Built with **Tauri v2** as a remote client for the
+Nada server.
+
+## Behaviour
+
+- Loads `https://media.faruzaan.web.id` in the native WebView2.
+- Closing the window hides it to the tray; quit from the tray menu.
+- Tray menu: Show, Play/Pause, Next, Previous, Mini Player, Normal Window,
+  Check for Updates, Quit.
+- Global media keys: play/pause, next, previous.
+- `Ctrl+Shift+M` toggles Mini Player.
+- Mini Player: 420×168, always-on-top, compact web layout.
+- Auto-update checks at launch and from the tray.
+
+## Prerequisites (Windows build)
+
+- Node 22+
+- Rust stable
+- WebView2 (installer bootstraps it when missing)
+
+## Develop
+
+```bash
+cd /home/ubuntu/projects/nada
+npm ci
+npm run desktop:dev
+```
+
+## Build locally
+
+```bash
+npm run desktop:build
+```
+
+Artifacts:
+
+```text
+src-tauri/target/release/bundle/nsis/Nada_0.2.0_x64-setup.exe
+src-tauri/target/release/bundle/msi/Nada_0.2.0_x64_en-US.msi
+```
+
+## Release via GitHub Actions
+
+Workflow: `.github/workflows/desktop.yml`
+
+1. Add repository secrets:
+   - `TAURI_SIGNING_PRIVATE_KEY` — isi file `/home/ubuntu/.tauri/nada.key`
+   - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` — kosongkan jika key tanpa password
+2. Bump version di `src-tauri/tauri.conf.json` dan `src-tauri/Cargo.toml`.
+3. Push tag:
+   ```bash
+   git tag v0.2.0
+   git push origin v0.2.0
+   ```
+4. GitHub Actions membuild NSIS + MSI, lalu upload ke draft release.
+5. Publish release setelah smoke test.
+
+`createUpdaterArtifacts: true` membuat `latest.json`; updater endpoint:
+
+```text
+https://github.com/faruzaan/nada/releases/latest/download/latest.json
+```
+
+## Signing key
+
+Private key **jangan di-commit**. Simpan di password manager dan GitHub
+Secrets. Public key sudah tertanam di `src-tauri/tauri.conf.json`.
+
+## Notes
+
+- Desktop app tidak membawa server Node; audio tetap streaming dari VPS.
+- Offline audio memakai cache/PWA yang sudah ada.
+- Remote control antar device tetap berjalan karena app memakai akun yang sama.

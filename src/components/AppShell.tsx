@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { usePlayer } from '../player/store';
 import { AddToPlaylistModal } from './AddToPlaylistModal';
+import { DesktopMini } from './DesktopMini';
 import { MiniPlayer, PlayerBar } from './PlayerBar';
 import { MobileNav } from './MobileNav';
 import { NowPlaying } from './NowPlaying';
@@ -50,9 +51,38 @@ function useKeyboardShortcuts() {
   }, []);
 }
 
+function useDesktopMiniMode() {
+  const [mini, setMini] = useState(() => {
+    try {
+      return localStorage.getItem('nada.mini') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    const onChange = (event: Event) => {
+      const next = Boolean((event as CustomEvent<string>).detail === 'true');
+      setMini(next);
+      try {
+        localStorage.setItem('nada.mini', next ? '1' : '0');
+      } catch {
+        // ignore storage errors
+      }
+    };
+    window.addEventListener('nada:mini', onChange);
+    return () => window.removeEventListener('nada:mini', onChange);
+  }, []);
+
+  return mini;
+}
+
 export function AppShell() {
   const rightPanel = usePlayer((state) => state.rightPanel);
+  const mini = useDesktopMiniMode();
   useKeyboardShortcuts();
+
+  if (mini) return <DesktopMini />;
 
   return (
     <div className={`app-shell ${rightPanel ? 'app-shell--panel' : ''}`}>
