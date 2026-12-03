@@ -1,7 +1,9 @@
 import { CheckCircle2, Info, X, XCircle } from 'lucide-react';
+import { useI18n } from '../i18n';
 import { useToasts } from '../ui/toast';
 
 export function Toaster() {
+  const { t } = useI18n();
   const toasts = useToasts((state) => state.toasts);
   const dismiss = useToasts((state) => state.dismiss);
 
@@ -19,7 +21,7 @@ export function Toaster() {
             )}
           </span>
           <span>{toast.message}</span>
-          <button type="button" onClick={() => dismiss(toast.id)} aria-label="Tutup notifikasi">
+          <button type="button" onClick={() => dismiss(toast.id)} aria-label={t('Tutup notifikasi')}>
             <X size={16} />
           </button>
         </div>

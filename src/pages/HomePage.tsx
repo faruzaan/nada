@@ -12,12 +12,14 @@ import { Section } from '../components/Section';
 import { CardSkeleton } from '../components/Skeleton';
 import { TrackCard } from '../components/TrackCard';
 import { greeting } from '../lib/display';
+import { useI18n } from '../i18n';
 import { useOnline } from '../lib/useOnline';
 import { getOfflineCollections } from '../offline/db';
 import { usePlayer } from '../player/store';
 
 export function HomePage() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const online = useOnline();
   const current = usePlayer((state) => state.queue[state.index]);
   const isPlaying = usePlayer((state) => state.isPlaying);
@@ -36,8 +38,8 @@ export function HomePage() {
       <div className="page">
         <header className="page-header">
           <div>
-            <h1>Mode offline</h1>
-            <p className="muted">Kamu sedang offline. Ini koleksi yang tersedia.</p>
+            <h1>{t('Mode offline')}</h1>
+            <p className="muted">{t('Kamu sedang offline. Koleksi di bawah bisa diputar.')}</p>
           </div>
         </header>
         {offlineCollections?.length ? (
@@ -70,11 +72,11 @@ export function HomePage() {
         ) : (
           <EmptyState
             icon={<Download size={30} />}
-            title="Belum ada unduhan"
-            message="Sambungkan internet dan unduh album atau playlist dari halaman Downloads."
+            title={t('Belum ada unduhan')}
+            message={t('Sambungkan internet dan unduh album atau playlist dari halaman Downloads.')}
             action={
               <Link to="/downloads" className="button button--primary">
-                Buka Downloads
+                {t('Buka Downloads')}
               </Link>
             }
           />
@@ -87,7 +89,7 @@ export function HomePage() {
     return (
       <div className="page">
         <div className="page-header">
-          <h1>{greeting()}</h1>
+          <h1>{t(greeting())}</h1>
         </div>
         <div className="card-grid">
           {Array.from({ length: 6 }).map((_, index) => (
@@ -103,11 +105,11 @@ export function HomePage() {
       <div className="page">
         <EmptyState
           icon={<Music2 size={30} />}
-          title="Gagal memuat beranda"
-          message={home.error instanceof Error ? home.error.message : 'Coba muat ulang.'}
+          title={t('Gagal memuat beranda')}
+          message={home.error instanceof Error ? home.error.message : t('Coba muat ulang.')}
           action={
             <button type="button" className="button button--primary" onClick={() => void home.refetch()}>
-              Coba lagi
+              {t('Coba lagi')}
             </button>
           }
         />
@@ -121,10 +123,13 @@ export function HomePage() {
     <div className="page page--home">
       <header className="page-header page-header--hero">
         <div>
-          <p className="eyebrow">{greeting()}</p>
-          <h1>Siap mendengarkan?</h1>
+          <p className="eyebrow">{t(greeting())}</p>
+          <h1>{t('Siap mendengarkan?')}</h1>
           <p className="muted">
-            {data.recentlyAdded.length} album terbaru, {data.likedCount} lagu disukai.
+            {t('{count} album terbaru, {likedCount} lagu disukai.', {
+              count: data.recentlyAdded.length,
+              likedCount: data.likedCount,
+            })}
           </p>
         </div>
         <div className="home-actions">
@@ -133,8 +138,8 @@ export function HomePage() {
               <Heart size={22} fill="currentColor" />
             </span>
             <span>
-              <strong>Liked Songs</strong>
-              <small>{data.likedCount} lagu</small>
+              <strong>{t('Liked Songs')}</strong>
+              <small>{t('{count} lagu', { count: data.likedCount })}</small>
             </span>
           </Link>
           <Link to="/downloads" className="quick-tile">
@@ -142,8 +147,8 @@ export function HomePage() {
               <Download size={22} />
             </span>
             <span>
-              <strong>Downloads</strong>
-              <small>Putar offline</small>
+              <strong>{t('Downloads')}</strong>
+              <small>{t('Putar offline')}</small>
             </span>
           </Link>
           <Link to="/car" className="quick-tile">
@@ -151,8 +156,8 @@ export function HomePage() {
               <Sparkles size={22} />
             </span>
             <span>
-              <strong>Car Mode</strong>
-              <small>Kontrol besar</small>
+              <strong>{t('Car Mode')}</strong>
+              <small>{t('Kontrol besar')}</small>
             </span>
           </Link>
         </div>
@@ -161,7 +166,7 @@ export function HomePage() {
       {current && (
         <div className="now-strip">
           <div>
-            <span className="eyebrow">Sedang diputar</span>
+            <span className="eyebrow">{t('Sedang diputar')}</span>
             <strong>{current.title}</strong>
             <span className="muted">{current.artistName}</span>
           </div>
@@ -170,13 +175,13 @@ export function HomePage() {
             className="button button--soft"
             onClick={() => usePlayer.getState().toggle()}
           >
-            {isPlaying ? 'Jeda' : 'Lanjutkan'}
+            {isPlaying ? t('Jeda') : t('Lanjutkan')}
           </button>
         </div>
       )}
 
       {data.recentlyPlayed.length > 0 && (
-        <Section title="Baru diputar" action={<span className="muted">Terakhir kamu dengarkan</span>}>
+        <Section title={t('Baru diputar')} action={<span className="muted">{t('Terakhir kamu dengarkan')}</span>}>
           <div className="card-row">
             {data.recentlyPlayed.map((track) => (
               <TrackCard key={track.id} track={track} />
@@ -186,10 +191,10 @@ export function HomePage() {
       )}
 
       <Section
-        title="Baru ditambahkan"
+        title={t('Baru ditambahkan')}
         action={
           <Link to="/library?tab=albums&sort=recent" className="text-link">
-            Lihat semua
+            {t('Lihat semua')}
           </Link>
         }
       >
@@ -202,10 +207,10 @@ export function HomePage() {
 
       {data.playlists.length > 0 && (
         <Section
-          title="Playlist kamu"
+          title={t('Playlist kamu')}
           action={
             <Link to="/library?tab=playlists" className="text-link">
-              Lihat semua
+              {t('Lihat semua')}
             </Link>
           }
         >
@@ -218,7 +223,7 @@ export function HomePage() {
       )}
 
       {data.mostPlayed.length > 0 && (
-        <Section title="Paling sering diputar">
+        <Section title={t('Paling sering diputar')}>
           <div className="card-row">
             {data.mostPlayed.map((track) => (
               <TrackCard key={track.id} track={track} />
@@ -227,7 +232,7 @@ export function HomePage() {
         </Section>
       )}
 
-      <Section title="Temukan lagi" subtitle="Album yang belum kamu sentuh belakangan ini">
+      <Section title={t('Temukan lagi')} subtitle={t('Album yang belum kamu sentuh belakangan ini')}>
         <div className="card-row">
           {data.discover.map((album) => (
             <AlbumCard key={album.id} album={album} />
@@ -238,8 +243,8 @@ export function HomePage() {
       {data.recentlyAdded.length === 0 && (
         <EmptyState
           icon={<Music2 size={30} />}
-          title="Library masih kosong"
-          message="Tambahkan musik ke folder library, lalu jalankan scan dari Pengaturan."
+          title={t('Library masih kosong')}
+          message={t('Tambahkan musik ke folder library, lalu jalankan scan dari Pengaturan.')}
         />
       )}
     </div>

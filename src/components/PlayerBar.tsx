@@ -16,6 +16,7 @@ import {
 import type { CSSProperties } from 'react';
 import { formatDuration } from '../lib/display';
 import { useAuth } from '../auth';
+import { useI18n } from '../i18n';
 import { useOfflineCover } from '../offline/useOfflineCover';
 import { useCurrentTrack, usePlayer } from '../player/store';
 import { Cover } from './Cover';
@@ -55,6 +56,7 @@ function Range({
 export function PlayerBar() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { t } = useI18n();
   const track = useCurrentTrack();
   const offlineCover = useOfflineCover(user?.id, track?.albumId);
   const isPlaying = usePlayer((state) => state.isPlaying);
@@ -80,7 +82,7 @@ export function PlayerBar() {
   if (!track) {
     return (
       <div className="player-bar player-bar--empty">
-        <span className="muted">Pilih lagu untuk mulai mendengarkan.</span>
+        <span className="muted">{t('Pilih lagu untuk mulai mendengarkan.')}</span>
       </div>
     );
   }
@@ -115,15 +117,15 @@ export function PlayerBar() {
         <FavoriteButton type="track" id={track.id} isFavorite={track.isFavorite} />
         <Menu
           items={[
-            { label: 'Tambah ke playlist', onSelect: () => openAddToPlaylist(track) },
+            { label: t('Tambah ke playlist'), onSelect: () => openAddToPlaylist(track) },
             {
-              label: 'Buka album',
+              label: t('Buka album'),
               onSelect: () => navigate(`/album/${track.albumId}`),
             },
             ...(track.artistId
               ? [
                   {
-                    label: 'Buka artist',
+                    label: t('Buka artist'),
                     onSelect: () => navigate(`/artist/${track.artistId}`),
                   },
                 ]
@@ -139,26 +141,26 @@ export function PlayerBar() {
             type="button"
             className={`icon-button ${shuffle ? 'is-active' : ''}`}
             onClick={toggleShuffle}
-            aria-label="Acak"
-            title="Acak"
+            aria-label={t('Acak')}
+            title={t('Acak')}
           >
             <Shuffle size={17} />
           </button>
-          <button type="button" className="icon-button" onClick={prev} aria-label="Sebelumnya">
+          <button type="button" className="icon-button" onClick={prev} aria-label={t('Sebelumnya')}>
             <SkipBack size={20} fill="currentColor" />
           </button>
-          <button type="button" className="player-controls__play" onClick={toggle} aria-label={isPlaying ? 'Jeda' : 'Putar'}>
+          <button type="button" className="player-controls__play" onClick={toggle} aria-label={isPlaying ? t('Jeda') : t('Putar')}>
             {isPlaying ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}
           </button>
-          <button type="button" className="icon-button" onClick={() => next()} aria-label="Berikutnya">
+          <button type="button" className="icon-button" onClick={() => next()} aria-label={t('Berikutnya')}>
             <SkipForward size={20} fill="currentColor" />
           </button>
           <button
             type="button"
             className={`icon-button ${repeat !== 'off' ? 'is-active' : ''}`}
             onClick={cycleRepeat}
-            aria-label="Ulangi"
-            title={repeat === 'one' ? 'Ulangi satu lagu' : repeat === 'all' ? 'Ulangi semua' : 'Ulangi'}
+            aria-label={t('Ulangi')}
+            title={repeat === 'one' ? t('Ulangi satu lagu') : repeat === 'all' ? t('Ulangi semua') : t('Ulangi')}
           >
             {repeat === 'one' ? <Repeat1 size={17} /> : <Repeat size={17} />}
           </button>
@@ -170,7 +172,7 @@ export function PlayerBar() {
             max={duration || track.durationMs}
             onChange={seek}
             className="range--progress"
-            ariaLabel="Posisi lagu"
+            ariaLabel={t('Posisi lagu')}
           />
           <span>{formatDuration(duration || track.durationMs)}</span>
         </div>
@@ -181,8 +183,8 @@ export function PlayerBar() {
           type="button"
           className={`icon-button ${rightPanel === 'lyrics' ? 'is-active' : ''}`}
           onClick={() => setRightPanel(rightPanel === 'lyrics' ? null : 'lyrics')}
-          aria-label="Lirik"
-          title="Lirik"
+          aria-label={t('Lirik')}
+          title={t('Lirik')}
         >
           <Mic2 size={18} />
         </button>
@@ -190,14 +192,14 @@ export function PlayerBar() {
           type="button"
           className={`icon-button ${rightPanel === 'queue' ? 'is-active' : ''}`}
           onClick={() => setRightPanel(rightPanel === 'queue' ? null : 'queue')}
-          aria-label={`Antrean (${queueLength} lagu)`}
-          title={`Antrean (${queueLength} lagu)`}
+          aria-label={t('Antrean ({count} lagu)', { count: queueLength })}
+          title={t('Antrean ({count} lagu)', { count: queueLength })}
         >
           <ListMusic size={18} />
           {queueLength > 0 && <span className="queue-count">{queueLength}</span>}
         </button>
         <div className="volume-control">
-          <button type="button" className="icon-button" onClick={toggleMute} aria-label="Bisukan">
+          <button type="button" className="icon-button" onClick={toggleMute} aria-label={t('Bisukan')}>
             <VolumeIcon size={18} />
           </button>
           <Range
@@ -205,7 +207,7 @@ export function PlayerBar() {
             max={1}
             onChange={(value) => setVolume(value)}
             className="range--volume"
-            ariaLabel="Volume"
+            ariaLabel={t('Volume')}
           />
         </div>
       </div>
@@ -215,6 +217,7 @@ export function PlayerBar() {
 
 export function MiniPlayer() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const track = useCurrentTrack();
   const offlineCover = useOfflineCover(user?.id, track?.albumId);
   const isPlaying = usePlayer((state) => state.isPlaying);
@@ -250,7 +253,7 @@ export function MiniPlayer() {
           event.stopPropagation();
           toggle();
         }}
-        aria-label={isPlaying ? 'Jeda' : 'Putar'}
+        aria-label={isPlaying ? t('Jeda') : t('Putar')}
       >
         {isPlaying ? <Pause size={21} fill="currentColor" /> : <Play size={21} fill="currentColor" />}
       </button>
@@ -261,7 +264,7 @@ export function MiniPlayer() {
           event.stopPropagation();
           next();
         }}
-        aria-label="Berikutnya"
+        aria-label={t('Berikutnya')}
       >
         <SkipForward size={20} fill="currentColor" />
       </button>

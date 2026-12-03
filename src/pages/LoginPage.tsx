@@ -1,8 +1,10 @@
+import { t } from '../i18n';
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { Headphones, ListMusic, Radio, WifiOff } from 'lucide-react';
 import { APP_VERSION } from '../../shared/version';
 import { useAuth } from '../auth';
+import { BrandMark } from '../components/BrandMark';
 
 export function LoginPage() {
   const { user, login } = useAuth();
@@ -22,7 +24,7 @@ export function LoginPage() {
       await login(username.trim(), password);
       navigate('/', { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal masuk');
+      setError(err instanceof Error ? err.message : t('Gagal masuk'));
     } finally {
       setBusy(false);
     }
@@ -33,29 +35,28 @@ export function LoginPage() {
       <div className="login-hero">
         <div className="login-hero__badge">
           <Headphones size={18} />
-          <span>Music player pribadi</span>
+          <span>{t('Music player pribadi')}</span>
         </div>
         <h1>
-          Semua musikmu,
+          {t('Semua musikmu,')}
           <br />
-          di satu tempat.
+          {t('di satu tempat.')}
         </h1>
         <p>
-          Nada memutar library pribadimu di desktop, HP, dan head unit mobil. Playlist,
-          lirik, dan unduhan offline tetap dalam kendalimu.
+          {t('Nada memutar library pribadimu di desktop, HP, dan head unit mobil. Playlist, lirik, dan unduhan offline tetap dalam kendalimu.')}
         </p>
         <div className="login-hero__features">
           <span>
             <Radio size={15} />
-            <small>01</small> Radio pintar
+            <small>01</small> {t('Radio pintar')}
           </span>
           <span>
             <WifiOff size={15} />
-            <small>02</small> Offline &amp; PWA
+            <small>02</small> {t('Offline & PWA')}
           </span>
           <span>
             <ListMusic size={15} />
-            <small>03</small> Playlist &amp; antrean
+            <small>03</small> {t('Playlist & antrean')}
           </span>
         </div>
         <div className="login-hero__footer">
@@ -71,13 +72,13 @@ export function LoginPage() {
 
       <form className="auth-card" onSubmit={submit}>
         <div className="auth-brand">
-          <span className="brand-mark brand-mark--large">N</span>
-          <span>Nada</span>
+          <BrandMark large />
+          <span>{t('Nada')}</span>
         </div>
-        <h2>Masuk</h2>
-        <p className="muted">Gunakan akun Nada kamu.</p>
+        <h2>{t('Masuk')}</h2>
+        <p className="muted">{t('Gunakan akun Nada kamu.')}</p>
         <label>
-          Username
+          {t('Username')}
           <input
             value={username}
             onChange={(event) => setUsername(event.target.value)}
@@ -87,7 +88,7 @@ export function LoginPage() {
           />
         </label>
         <label>
-          Password
+          {t('Password')}
           <input
             type="password"
             value={password}
@@ -98,10 +99,10 @@ export function LoginPage() {
         </label>
         {error && <div className="form-error">{error}</div>}
         <button type="submit" className="button button--primary button--wide" disabled={busy}>
-          {busy ? 'Masuk…' : 'Masuk'}
+          {busy ? t('Masuk…') : t('Masuk')}
         </button>
         <p className="auth-note">
-          Akun dibuat oleh admin. Hubungi admin kalau lupa password.
+          {t('Akun dibuat oleh admin. Hubungi admin kalau lupa password.')}
         </p>
       </form>
     </div>

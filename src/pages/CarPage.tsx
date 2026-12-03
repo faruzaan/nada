@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -25,6 +26,7 @@ import {
 } from 'lucide-react';
 import type { SearchResults, Track } from '../../shared/types';
 import { api } from '../api';
+import { BrandMark } from '../components/BrandMark';
 import { Cover } from '../components/Cover';
 import { LyricsPanel } from '../components/LyricsPanel';
 import { useOnline } from '../lib/useOnline';
@@ -55,7 +57,7 @@ function CarSeek({
       onChange={(event) => onChange(Number(event.target.value))}
       className="range range--car"
       style={{ '--range-progress': `${percent}%` } as CSSProperties}
-      aria-label="Posisi lagu"
+      aria-label={t('Posisi lagu')}
     />
   );
 }
@@ -108,7 +110,7 @@ export function CarPage() {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await document.documentElement.requestFullscreen();
     } catch {
-      toast('Fullscreen tidak didukung browser ini', 'error');
+      toast(t('Fullscreen tidak didukung browser ini'), 'error');
     }
   }
 
@@ -125,7 +127,7 @@ export function CarPage() {
             `/api/albums/${results.albums[0].id}`,
           );
           player.playQueue(detail.tracks, 0, detail.album.title);
-          toast(`Memutar album ${detail.album.title}`, 'success');
+          toast(t('Memutar album {name}', { name: detail.album.title }), 'success');
           return;
         }
         if (kind === 'playlist' && results.playlists[0]) {
@@ -133,17 +135,17 @@ export function CarPage() {
             `/api/playlists/${results.playlists[0].id}`,
           );
           player.playQueue(detail.tracks, 0, detail.name);
-          toast(`Memutar playlist ${detail.name}`, 'success');
+          toast(t('Memutar playlist {name}', { name: detail.name }), 'success');
           return;
         }
         if (results.tracks[0]) {
-          player.playQueue(results.tracks.slice(0, 20), 0, `Hasil: ${query}`);
-          toast(`Memutar ${results.tracks[0].title}`, 'success');
+          player.playQueue(results.tracks.slice(0, 20), 0, t('Hasil: {query}', { query }));
+          toast(t('Memutar {title}', { title: results.tracks[0].title }), 'success');
         } else {
-          toast('Tidak ada hasil', 'info');
+          toast(t('Tidak ada hasil'), 'info');
         }
       } catch {
-        toast('Pencarian gagal', 'error');
+        toast(t('Pencarian gagal'), 'error');
       }
     };
 
@@ -165,7 +167,7 @@ export function CarPage() {
     }
     if (/(shuffle|acak)/.test(text)) {
       player.toggleShuffle();
-      toast(player.shuffle ? 'Acak mati' : 'Acak aktif', 'info');
+      toast(player.shuffle ? t('Acak mati') : t('Acak aktif'), 'info');
       return;
     }
     if (/(repeat|ulangi)/.test(text)) {
@@ -184,9 +186,9 @@ export function CarPage() {
       try {
         await api.put(`/api/favorites/track/${track.id}`);
         player.updateTrackFavorite(track.id, true);
-        toast('Ditambahkan ke Liked Songs', 'success');
+        toast(t('Ditambahkan ke Liked Songs'), 'success');
       } catch {
-        toast('Gagal menyukai lagu', 'error');
+        toast(t('Gagal menyukai lagu'), 'error');
       }
       return;
     }
@@ -207,7 +209,7 @@ export function CarPage() {
       return;
     }
 
-    toast(`Perintah tidak dikenal: “${raw}”`, 'info');
+    toast(t('Perintah tidak dikenal: “{raw}”', { raw }), 'info');
   }
 
   const VolumeIcon = muted || volume === 0 ? VolumeX : Volume2;
@@ -222,7 +224,7 @@ export function CarPage() {
       <div className="car-page__scrim" />
       <header className="car-header">
         <Link to="/" className="car-exit">
-          <ArrowLeft size={22} /> Keluar
+          <ArrowLeft size={22} /> {t('Keluar')}
         </Link>
         <div className="car-header__center">
           <span className="car-clock">
@@ -230,17 +232,17 @@ export function CarPage() {
           </span>
           {!online && (
             <span className="offline-pill">
-              <WifiOff size={14} /> Offline
+              <WifiOff size={14} /> {t('Offline')}
             </span>
           )}
         </div>
         <div className="car-header__actions">
           {wakeLock.supported && (
-            <span className={`car-wake ${wakeLock.active ? 'is-active' : ''}`} title="Layar tetap menyala">
-              <Sparkles size={16} /> {wakeLock.active ? 'Layar aktif' : 'Wake lock'}
+            <span className={`car-wake ${wakeLock.active ? 'is-active' : ''}`} title={t('Layar tetap menyala')}>
+              <Sparkles size={16} /> {wakeLock.active ? t('Layar aktif') : t('Wake lock')}
             </span>
           )}
-          <button type="button" className="icon-button" onClick={() => void toggleFullscreen()} aria-label="Fullscreen">
+          <button type="button" className="icon-button" onClick={() => void toggleFullscreen()} aria-label={t('Fullscreen')}>
             {fullscreen ? <Minimize size={20} /> : <Maximize size={20} />}
           </button>
         </div>
@@ -253,15 +255,15 @@ export function CarPage() {
               <div className="car-lyrics">
                 <div className="car-lyrics__header">
                   <div>
-                    <span className="car-context">Lirik</span>
+                    <span className="car-context">{t('Lirik')}</span>
                     <strong>{track.title}</strong>
                   </div>
                   <button
                     type="button"
                     className="icon-button"
                     onClick={() => setShowLyrics(false)}
-                    aria-label="Tutup lirik"
-                    title="Tutup lirik"
+                    aria-label={t('Tutup lirik')}
+                    title={t('Tutup lirik')}
                   >
                     <X size={20} />
                   </button>
@@ -283,7 +285,7 @@ export function CarPage() {
             <div className="car-info">
               <div className="car-track-meta">
                 <span className="car-context">
-                  {usePlayer.getState().contextLabel ?? 'Sedang diputar'}
+                  {usePlayer.getState().contextLabel ?? t('Sedang diputar')}
                 </span>
                 <h1>{track.title}</h1>
                 <p>
@@ -304,45 +306,45 @@ export function CarPage() {
                   type="button"
                   className={`car-button car-button--soft ${shuffle ? 'is-active' : ''}`}
                   onClick={toggleShuffle}
-                  aria-label="Acak"
+                  aria-label={t('Acak')}
                 >
                   <Shuffle size={24} />
                 </button>
-                <button type="button" className="car-button car-button--soft" onClick={prev} aria-label="Sebelumnya">
+                <button type="button" className="car-button car-button--soft" onClick={prev} aria-label={t('Sebelumnya')}>
                   <SkipBack size={30} fill="currentColor" />
                 </button>
-                <button type="button" className="car-button car-button--skip" onClick={() => seek(Math.max(0, currentTime - 10_000))} aria-label="Mundur 10 detik">
+                <button type="button" className="car-button car-button--skip" onClick={() => seek(Math.max(0, currentTime - 10_000))} aria-label={t('Mundur 10 detik')}>
                   <RotateCcw size={26} />
                 </button>
                 <button type="button" className="car-play" onClick={toggle} aria-label={playing ? 'Jeda' : 'Putar'}>
                   {playing ? <Pause size={48} fill="currentColor" /> : <Play size={48} fill="currentColor" />}
                 </button>
-                <button type="button" className="car-button car-button--skip" onClick={() => seek(currentTime + 10_000)} aria-label="Maju 10 detik">
+                <button type="button" className="car-button car-button--skip" onClick={() => seek(currentTime + 10_000)} aria-label={t('Maju 10 detik')}>
                   <RotateCw size={26} />
                 </button>
-                <button type="button" className="car-button car-button--soft" onClick={() => next()} aria-label="Berikutnya">
+                <button type="button" className="car-button car-button--soft" onClick={() => next()} aria-label={t('Berikutnya')}>
                   <SkipForward size={30} fill="currentColor" />
                 </button>
                 <button
                   type="button"
                   className={`car-button car-button--soft ${repeat !== 'off' ? 'is-active' : ''}`}
                   onClick={cycleRepeat}
-                  aria-label="Ulangi"
+                  aria-label={t('Ulangi')}
                 >
                   {repeat === 'one' ? <Repeat1 size={24} /> : <Repeat size={24} />}
                 </button>
               </div>
 
               <div className="car-utility">
-                <button type="button" className="car-button car-button--soft" onClick={toggleMute} aria-label="Bisukan">
+                <button type="button" className="car-button car-button--soft" onClick={toggleMute} aria-label={t('Bisukan')}>
                   <VolumeIcon size={22} />
                 </button>
                 <button
                   type="button"
                   className={`car-button car-button--soft ${showLyrics ? 'is-active' : ''}`}
                   onClick={() => setShowLyrics((value) => !value)}
-                  aria-label="Lirik"
-                  title="Lirik"
+                  aria-label={t('Lirik')}
+                  title={t('Lirik')}
                 >
                   <Mic2 size={22} />
                 </button>
@@ -355,7 +357,7 @@ export function CarPage() {
                   onChange={(event) => setVolume(Number(event.target.value))}
                   className="range range--car-volume"
                   style={{ '--range-progress': `${(muted ? 0 : volume) * 100}%` } as CSSProperties}
-                  aria-label="Volume"
+                  aria-label={t('Volume')}
                 />
                 <button
                   type="button"
@@ -366,10 +368,10 @@ export function CarPage() {
                       else await api.put(`/api/favorites/track/${track.id}`);
                       usePlayer.getState().updateTrackFavorite(track.id, !track.isFavorite);
                     } catch {
-                      toast('Gagal mengubah favorit', 'error');
+                      toast(t('Gagal mengubah favorit'), 'error');
                     }
                   }}
-                  aria-label="Suka"
+                  aria-label={t('Suka')}
                 >
                   <Heart size={22} fill={track.isFavorite ? 'currentColor' : 'none'} />
                 </button>
@@ -378,10 +380,10 @@ export function CarPage() {
                   className={`car-voice ${speech.listening ? 'is-listening' : ''}`}
                   onClick={() => (speech.listening ? speech.stop() : speech.start())}
                   disabled={!speech.supported}
-                  aria-label="Perintah suara"
+                  aria-label={t('Perintah suara')}
                 >
                   {speech.supported ? <Mic size={22} /> : <MicOff size={22} />}
-                  <span>{speech.listening ? 'Mendengarkan…' : 'Voice'}</span>
+                  <span>{speech.listening ? t('Mendengarkan…') : t('Voice')}</span>
                 </button>
               </div>
 
@@ -395,29 +397,29 @@ export function CarPage() {
           </>
         ) : (
           <div className="car-empty">
-            <div className="brand-mark brand-mark--large">N</div>
-            <h1>Car Mode</h1>
-            <p>Pilih sumber musik untuk mulai. Kontrol besar, aman disentuh saat berhenti.</p>
+            <BrandMark large />
+            <h1>{t('Car Mode')}</h1>
+            <p>{t('Pilih sumber musik untuk mulai. Kontrol besar, aman disentuh saat berhenti.')}</p>
             <div className="car-empty__actions">
               <button type="button" className="car-start" onClick={() => void playLiked(true)}>
-                <Heart size={22} /> Acak Liked Songs
+                <Heart size={22} /> {t('Acak Liked Songs')}
               </button>
               <button type="button" className="car-start" onClick={() => void playAll(true)}>
-                <Shuffle size={22} /> Acak semua lagu
+                <Shuffle size={22} /> {t('Acak semua lagu')}
               </button>
               <button
                 type="button"
                 className="car-start"
                 onClick={() => {
-                  if (queue.length > 0) playQueue(queue, 0, 'Antrean');
-                  else toast('Antrean kosong', 'info');
+                  if (queue.length > 0) playQueue(queue, 0, t('Antrean'));
+                  else toast(t('Antrean kosong'), 'info');
                 }}
               >
                 <Play size={22} /> Lanjutkan antrean
               </button>
             </div>
             <Link to="/" className="text-link">
-              Kembali ke beranda
+              {t('Kembali ke beranda')}
             </Link>
           </div>
         )}
@@ -425,7 +427,7 @@ export function CarPage() {
 
       {track && !showLyrics && nextUp.length > 0 && (
         <footer className="car-next">
-          <span className="car-next__label">Berikutnya</span>
+          <span className="car-next__label">{t('Berikutnya')}</span>
           <div className="car-next__items">
             {nextUp.map((item) => (
               <button

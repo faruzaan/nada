@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { formatDuration, gradientFromColor } from '../lib/display';
 import { useAuth } from '../auth';
+import { useI18n, t as tr } from '../i18n';
 import { useOfflineCover } from '../offline/useOfflineCover';
 import { useCurrentTrack, usePlayer } from '../player/store';
 import { useUI } from '../ui/ui';
@@ -46,7 +47,7 @@ function SeekBar({
       onChange={(event) => onChange(Number(event.target.value))}
       className="range range--now"
       style={{ '--range-progress': `${percent}%` } as CSSProperties}
-      aria-label="Posisi lagu"
+      aria-label={tr('Posisi lagu')}
     />
   );
 }
@@ -54,6 +55,7 @@ function SeekBar({
 export function NowPlaying() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { t } = useI18n();
   const open = usePlayer((state) => state.nowPlayingOpen);
   const close = usePlayer((state) => state.closeNowPlaying);
   const track = useCurrentTrack();
@@ -108,18 +110,18 @@ export function NowPlaying() {
     >
       <div className="now-playing__scrim" />
       <header className="now-playing__header">
-        <button type="button" className="icon-button" onClick={close} aria-label="Tutup">
+        <button type="button" className="icon-button" onClick={close} aria-label={t('Tutup')}>
           <ChevronDown size={24} />
         </button>
         <div className="now-playing__context">
-          <span>Sedang diputar</span>
+          <span>{t('Sedang diputar')}</span>
           {contextLabel && <strong>{contextLabel}</strong>}
         </div>
         <Menu
           items={[
-            { label: 'Tambah ke playlist', icon: <Plus size={16} />, onSelect: () => openAddToPlaylist(track) },
+            { label: t('Tambah ke playlist'), icon: <Plus size={16} />, onSelect: () => openAddToPlaylist(track) },
             {
-              label: 'Buka album',
+              label: t('Buka album'),
               onSelect: () => {
                 close();
                 navigate(`/album/${track.albumId}`);
@@ -128,7 +130,7 @@ export function NowPlaying() {
             ...(track.artistId
               ? [
                   {
-                    label: 'Buka artist',
+                    label: t('Buka artist'),
                     onSelect: () => {
                       close();
                       navigate(`/artist/${track.artistId}`);
@@ -190,24 +192,24 @@ export function NowPlaying() {
               type="button"
               className={`icon-button ${shuffle ? 'is-active' : ''}`}
               onClick={toggleShuffle}
-              aria-label="Acak"
+              aria-label={t('Acak')}
             >
               <Shuffle size={20} />
             </button>
-            <button type="button" className="icon-button icon-button--big" onClick={prev} aria-label="Sebelumnya">
+            <button type="button" className="icon-button icon-button--big" onClick={prev} aria-label={t('Sebelumnya')}>
               <SkipBack size={28} fill="currentColor" />
             </button>
-            <button type="button" className="now-playing__play" onClick={toggle} aria-label={isPlaying ? 'Jeda' : 'Putar'}>
+            <button type="button" className="now-playing__play" onClick={toggle} aria-label={isPlaying ? t('Jeda') : t('Putar')}>
               {isPlaying ? <Pause size={30} fill="currentColor" /> : <Play size={30} fill="currentColor" />}
             </button>
-            <button type="button" className="icon-button icon-button--big" onClick={() => next()} aria-label="Berikutnya">
+            <button type="button" className="icon-button icon-button--big" onClick={() => next()} aria-label={t('Berikutnya')}>
               <SkipForward size={28} fill="currentColor" />
             </button>
             <button
               type="button"
               className={`icon-button ${repeat !== 'off' ? 'is-active' : ''}`}
               onClick={cycleRepeat}
-              aria-label="Ulangi"
+              aria-label={t('Ulangi')}
             >
               {repeat === 'one' ? <Repeat1 size={20} /> : <Repeat size={20} />}
             </button>
@@ -219,21 +221,21 @@ export function NowPlaying() {
               className={tab === 'now' ? 'is-active' : ''}
               onClick={() => setTab('now')}
             >
-              <Play size={15} /> Now
+              <Play size={15} /> {t('Now')}
             </button>
             <button
               type="button"
               className={tab === 'lyrics' ? 'is-active' : ''}
               onClick={() => setTab('lyrics')}
             >
-              <Mic2 size={15} /> Lirik
+              <Mic2 size={15} /> {t('Lirik')}
             </button>
             <button
               type="button"
               className={tab === 'queue' ? 'is-active' : ''}
               onClick={() => setTab('queue')}
             >
-              <ListMusic size={15} /> Antrean
+              <ListMusic size={15} /> {t('Antrean')}
               {queueLength > 0 && <span className="tab-count">{queueLength}</span>}
             </button>
           </div>

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -90,13 +91,13 @@ function SortableTrack({
         index={index}
         onPlay={onPlay}
         onRemove={onRemove}
-        removeLabel="Hapus dari playlist"
+        removeLabel={t('Hapus dari playlist')}
         dragHandle={
           !disabled ? (
             <button
               type="button"
               className="drag-handle"
-              aria-label="Geser untuk mengubah urutan"
+              aria-label={t('Geser untuk mengubah urutan')}
               {...attributes}
               {...listeners}
             >
@@ -138,20 +139,20 @@ function AddTracksModal({
       await queryClient.invalidateQueries({ queryKey: ['playlists'] });
       toast(`“${track.title}” ditambahkan`, 'success');
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Gagal menambah track', 'error');
+      toast(error instanceof Error ? error.message : t('Gagal menambah track'), 'error');
     } finally {
       setBusyId(null);
     }
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Tambah lagu" className="modal--wide">
+    <Modal open={open} onClose={onClose} title={t('Tambah lagu')} className="modal--wide">
       <div className="search-field search-field--modal">
         <Search size={18} />
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Cari lagu untuk ditambahkan…"
+          placeholder={t('Cari lagu untuk ditambahkan…')}
           autoFocus
         />
         {query && (
@@ -161,9 +162,9 @@ function AddTracksModal({
         )}
       </div>
       <div className="add-tracks">
-        {search.isLoading && <p className="muted">Mencari…</p>}
+        {search.isLoading && <p className="muted">{t('Mencari…')}</p>}
         {search.data?.tracks.length === 0 && debounced.length >= 2 && (
-          <p className="muted">Tidak ada lagu yang cocok.</p>
+          <p className="muted">{t('Tidak ada lagu yang cocok.')}</p>
         )}
         {search.data?.tracks.map((track) => (
           <div key={track.id} className="add-tracks__row">
@@ -187,12 +188,12 @@ function AddTracksModal({
               disabled={busyId === track.id || existingIds.has(track.id)}
               onClick={() => void add(track)}
             >
-              {existingIds.has(track.id) ? 'Sudah ada' : busyId === track.id ? 'Menambah…' : 'Tambah'}
+              {existingIds.has(track.id) ? t('Sudah ada') : busyId === track.id ? t('Menambah…') : t('Tambah')}
             </button>
           </div>
         ))}
         {debounced.trim().length < 2 && (
-          <p className="muted">Ketik minimal 2 karakter untuk mencari lagu.</p>
+          <p className="muted">{t('Ketik minimal 2 karakter untuk mencari lagu.')}</p>
         )}
       </div>
     </Modal>
@@ -254,7 +255,7 @@ export function PlaylistPage() {
   }, [playlist?.tracks]);
 
   if (!Number.isInteger(playlistId) || playlistId <= 0) {
-    return <EmptyState title="Playlist tidak ditemukan" />;
+    return <EmptyState title={t('Playlist tidak ditemukan')} />;
   }
 
   if (query.isLoading && !detail) {
@@ -269,11 +270,11 @@ export function PlaylistPage() {
     return (
       <EmptyState
         icon={<ListMusic size={30} />}
-        title="Playlist tidak ditemukan"
-        message={!online ? 'Playlist ini belum diunduh.' : undefined}
+        title={t('Playlist tidak ditemukan')}
+        message={!online ? t('Playlist ini belum diunduh.') : undefined}
         action={
           <Link to="/library?tab=playlists" className="button button--primary">
-            Kembali ke library
+            {t('Kembali ke library')}
           </Link>
         }
       />
@@ -304,9 +305,9 @@ export function PlaylistPage() {
       await queryClient.invalidateQueries({ queryKey: ['playlist', playlistId] });
       await queryClient.invalidateQueries({ queryKey: ['playlists'] });
       setEditOpen(false);
-      toast('Playlist diperbarui', 'success');
+      toast(t('Playlist diperbarui'), 'success');
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Gagal menyimpan playlist', 'error');
+      toast(error instanceof Error ? error.message : t('Gagal menyimpan playlist'), 'error');
     } finally {
       setBusy(false);
     }
@@ -319,20 +320,20 @@ export function PlaylistPage() {
       await queryClient.invalidateQueries({ queryKey: ['playlist', playlistId] });
       await queryClient.invalidateQueries({ queryKey: ['playlists'] });
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Gagal menghapus track', 'error');
+      toast(error instanceof Error ? error.message : t('Gagal menghapus track'), 'error');
     }
   }
 
   async function deletePlaylist() {
     if (!canEdit) return;
-    if (!window.confirm(`Hapus playlist “${playlist!.name}”?`)) return;
+    if (!window.confirm(t('Hapus playlist “{name}”?', { name: playlist!.name }))) return;
     try {
       await api.delete(`/api/playlists/${playlistId}`);
       await queryClient.invalidateQueries({ queryKey: ['playlists'] });
-      toast('Playlist dihapus', 'success');
+      toast(t('Playlist dihapus'), 'success');
       navigate('/library?tab=playlists');
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Gagal menghapus playlist', 'error');
+      toast(error instanceof Error ? error.message : t('Gagal menghapus playlist'), 'error');
     }
   }
 
@@ -354,7 +355,7 @@ export function PlaylistPage() {
       });
     } catch (error) {
       await queryClient.invalidateQueries({ queryKey: ['playlist', playlistId] });
-      toast(error instanceof Error ? error.message : 'Gagal mengubah urutan', 'error');
+      toast(error instanceof Error ? error.message : t('Gagal mengubah urutan'), 'error');
     }
   }
 
@@ -402,15 +403,19 @@ export function PlaylistPage() {
         </div>
         <div className="playlist-hero__info">
           <span className="eyebrow">
-            {playlist.isAuto ? 'Playlist otomatis' : playlist.isShared ? 'Playlist bersama' : 'Playlist'}
+            {playlist.isAuto
+              ? t('Playlist otomatis')
+              : playlist.isShared
+                ? t('Playlist bersama')
+                : t('Playlist (singular)')}
           </span>
           <h1>{playlist.name}</h1>
           {playlist.description && <p className="playlist-hero__description">{playlist.description}</p>}
           <div className="playlist-hero__meta">
             {playlist.ownerName && <span>{playlist.ownerName}</span>}
-            <span>{playlist.trackCount} lagu</span>
+            <span>{t('{count} lagu', { count: playlist.trackCount })}</span>
             <span>{formatLongDuration(playlist.durationMs)}</span>
-            {!online && <span className="offline-pill">Offline</span>}
+            {!online && <span className="offline-pill">{t('Offline')}</span>}
           </div>
           <div className="playlist-hero__actions">
             <PlayButton
@@ -422,7 +427,7 @@ export function PlaylistPage() {
               }}
             />
             <button type="button" className="button button--soft" onClick={() => play(true)}>
-              <Shuffle size={17} /> Acak
+              <Shuffle size={17} /> {t('Acak')}
             </button>
             <DownloadButton type="playlist" id={playlistId} />
             {canEdit && (
@@ -440,7 +445,7 @@ export function PlaylistPage() {
                   <Pencil size={16} /> Edit
                 </button>
                 <button type="button" className="button button--soft" onClick={() => setAddOpen(true)}>
-                  <Plus size={16} /> Tambah lagu
+                  <Plus size={16} /> {t('Tambah lagu')}
                 </button>
               </>
             )}
@@ -448,7 +453,7 @@ export function PlaylistPage() {
               <Menu
                 items={[
                   {
-                    label: 'Hapus playlist',
+                    label: t('Hapus playlist'),
                     icon: <Trash2 size={16} />,
                     danger: true,
                     onSelect: () => void deletePlaylist(),
@@ -463,12 +468,14 @@ export function PlaylistPage() {
       {detail.tracks.length === 0 ? (
         <EmptyState
           icon={<ListMusic size={30} />}
-          title="Playlist masih kosong"
-          message={canEdit ? 'Tambahkan lagu untuk memulai.' : 'Belum ada lagu di playlist ini.'}
+          title={t('Playlist masih kosong')}
+          message={
+            canEdit ? t('Tambahkan lagu untuk memulai.') : t('Belum ada lagu di playlist ini.')
+          }
           action={
             canEdit ? (
               <button type="button" className="button button--primary" onClick={() => setAddOpen(true)}>
-                <Plus size={16} /> Tambah lagu
+                <Plus size={16} /> {t('Tambah lagu')}
               </button>
             ) : undefined
           }
@@ -498,10 +505,10 @@ export function PlaylistPage() {
         </DndContext>
       )}
 
-      <Modal open={editOpen} onClose={() => setEditOpen(false)} title="Edit playlist">
+      <Modal open={editOpen} onClose={() => setEditOpen(false)} title={t('Edit playlist')}>
         <form className="stack" onSubmit={saveEdit}>
           <label>
-            Nama
+            {t('Nama')}
             <input
               value={name}
               onChange={(event) => setName(event.target.value)}
@@ -510,7 +517,7 @@ export function PlaylistPage() {
             />
           </label>
           <label>
-            Deskripsi
+            {t('Deskripsi')}
             <textarea
               value={description}
               onChange={(event) => setDescription(event.target.value)}
@@ -524,14 +531,14 @@ export function PlaylistPage() {
               checked={shared}
               onChange={(event) => setShared(event.target.checked)}
             />
-            <span>Bagikan ke semua user</span>
+            <span>{t('Bagikan ke semua user')}</span>
           </label>
           <div className="row-actions">
             <button type="button" className="button button--ghost" onClick={() => setEditOpen(false)}>
-              Batal
+              {t('Batal')}
             </button>
             <button type="submit" className="button button--primary" disabled={busy || !name.trim()}>
-              {busy ? 'Menyimpan…' : 'Simpan'}
+              {busy ? t('Menyimpan…') : t('Simpan')}
             </button>
           </div>
         </form>

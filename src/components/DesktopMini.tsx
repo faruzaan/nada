@@ -1,6 +1,8 @@
 import { Pause, Play, SkipBack, SkipForward } from 'lucide-react';
 import { formatDuration } from '../lib/display';
+import { t } from '../i18n';
 import { useCurrentTrack, usePlayer } from '../player/store';
+import { BrandMark } from './BrandMark';
 import { Cover } from './Cover';
 
 export function DesktopMini() {
@@ -15,8 +17,8 @@ export function DesktopMini() {
   if (!track) {
     return (
       <div className="desktop-mini desktop-mini--empty">
-        <span className="brand-mark">N</span>
-        <span className="muted">Pilih lagu untuk mulai.</span>
+        <BrandMark />
+        <span className="muted">{t('Pilih lagu untuk mulai.')}</span>
       </div>
     );
   }
@@ -39,7 +41,7 @@ export function DesktopMini() {
             <strong>{track.title}</strong>
             <span>{track.artistName}</span>
           </div>
-          <span className="desktop-mini__hint">Mini player</span>
+          <span className="desktop-mini__hint">{t('Mini player')}</span>
         </div>
         <div className="desktop-mini__progress">
           <span style={{ width: `${percent}%` }} />
@@ -47,13 +49,13 @@ export function DesktopMini() {
         <div className="desktop-mini__bottom">
           <span>{formatDuration(currentTime)}</span>
           <div className="desktop-mini__controls">
-            <button type="button" className="icon-button" onClick={prev} aria-label="Sebelumnya">
+            <button type="button" className="icon-button" onClick={prev} aria-label={t('Sebelumnya')}>
               <SkipBack size={17} fill="currentColor" />
             </button>
-            <button type="button" className="desktop-mini__play" onClick={toggle} aria-label={isPlaying ? 'Jeda' : 'Putar'}>
+            <button type="button" className="desktop-mini__play" onClick={toggle} aria-label={isPlaying ? t('Jeda') : t('Putar')}>
               {isPlaying ? <Pause size={19} fill="currentColor" /> : <Play size={19} fill="currentColor" />}
             </button>
-            <button type="button" className="icon-button" onClick={() => next()} aria-label="Berikutnya">
+            <button type="button" className="icon-button" onClick={() => next()} aria-label={t('Berikutnya')}>
               <SkipForward size={17} fill="currentColor" />
             </button>
           </div>

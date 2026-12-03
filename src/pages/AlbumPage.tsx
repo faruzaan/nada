@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -59,7 +60,7 @@ export function AlbumPage() {
   const playing = albumActive && isPlaying;
 
   if (!Number.isInteger(albumId) || albumId <= 0) {
-    return <EmptyState title="Album tidak ditemukan" />;
+    return <EmptyState title={t('Album tidak ditemukan')} />;
   }
 
   if (albumQuery.isLoading && !detail) {
@@ -79,11 +80,11 @@ export function AlbumPage() {
     return (
       <EmptyState
         icon={<Disc3 size={30} />}
-        title="Album tidak ditemukan"
-        message={!online ? 'Album ini belum diunduh untuk mode offline.' : undefined}
+        title={t('Album tidak ditemukan')}
+        message={!online ? t('Album ini belum diunduh untuk mode offline.') : undefined}
         action={
           <Link to="/library?tab=albums" className="button button--primary">
-            Kembali ke library
+            {t('Kembali ke library')}
           </Link>
         }
       />
@@ -117,7 +118,7 @@ export function AlbumPage() {
           srcOverride={offlineCover}
         />
         <div className="album-hero__info">
-          <span className="eyebrow">Album</span>
+          <span className="eyebrow">{t('Album (singular)')}</span>
           <h1>{album.title}</h1>
           <div className="album-hero__meta">
             {album.artistId ? (
@@ -128,9 +129,9 @@ export function AlbumPage() {
               <span>{album.artistName}</span>
             )}
             {album.year && <span>{album.year}</span>}
-            <span>{album.trackCount} lagu</span>
+            <span>{t('{count} lagu', { count: album.trackCount })}</span>
             <span>{formatLongDuration(album.durationMs)}</span>
-            {!online && <span className="offline-pill">Offline</span>}
+            {!online && <span className="offline-pill">{t('Offline')}</span>}
           </div>
           {album.genre && <p className="album-hero__genre">{album.genre}</p>}
           <div className="album-hero__actions">
@@ -143,23 +144,23 @@ export function AlbumPage() {
               }}
             />
             <button type="button" className="button button--soft" onClick={() => play(true)}>
-              <Shuffle size={17} /> Acak
+              <Shuffle size={17} /> {t('Acak')}
             </button>
             <DownloadButton type="album" id={albumId} />
             <FavoriteButton type="album" id={albumId} isFavorite={album.isFavorite} size={20} />
             <Menu
               items={[
-                { label: 'Putar album', icon: <Play size={16} />, onSelect: () => play() },
-                { label: 'Acak album', icon: <Shuffle size={16} />, onSelect: () => play(true) },
+                { label: t('Putar album'), icon: <Play size={16} />, onSelect: () => play() },
+                { label: t('Acak album'), icon: <Shuffle size={16} />, onSelect: () => play(true) },
                 {
-                  label: 'Tambah ke antrean',
+                  label: t('Tambah ke antrean'),
                   icon: <ListMusic size={16} />,
                   onSelect: () => void queueAlbum(albumId),
                 },
                 ...(album.artistId
                   ? [
                       {
-                        label: 'Lihat artist',
+                        label: t('Lihat artist'),
                         icon: <UserRound size={16} />,
                         onSelect: () => navigate(`/artist/${album.artistId}`),
                       },
@@ -174,16 +175,16 @@ export function AlbumPage() {
       <TrackList
         tracks={tracks}
         contextLabel={album.title}
-        emptyTitle="Album ini belum punya track"
+        emptyTitle={t('Album ini belum punya track')}
       />
 
       {detail.moreByArtist.length > 0 && (
         <section className="section">
           <div className="section__header">
-            <h2>Lebih dari {album.artistName}</h2>
+            <h2>{t('Lebih dari {name}', { name: album.artistName })}</h2>
             {album.artistId && (
               <Link to={`/artist/${album.artistId}`} className="text-link">
-                Lihat artist
+                {t('Lihat artist')}
               </Link>
             )}
           </div>

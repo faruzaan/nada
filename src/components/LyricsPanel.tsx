@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Mic2 } from 'lucide-react';
 import type { LyricsResponse, Track } from '../../shared/types';
 import { api } from '../api';
+import { useI18n } from '../i18n';
 import { useOnline } from '../lib/useOnline';
 import { usePlayer } from '../player/store';
 import { EmptyState } from './EmptyState';
@@ -10,6 +11,7 @@ import { Skeleton } from './Skeleton';
 
 export function LyricsPanel({ track }: { track: Track | null }) {
   const online = useOnline();
+  const { t } = useI18n();
   const currentTime = usePlayer((state) => state.currentTime);
   const seek = usePlayer((state) => state.seek);
   const activeRef = useRef<HTMLButtonElement | null>(null);
@@ -38,7 +40,7 @@ export function LyricsPanel({ track }: { track: Track | null }) {
 
   if (!track) {
     return (
-      <EmptyState icon={<Mic2 size={28} />} title="Belum ada lagu" message="Putar lagu untuk melihat lirik." />
+      <EmptyState icon={<Mic2 size={28} />} title={t('Belum ada lagu')} message={t('Putar lagu untuk melihat lirik.')} />
     );
   }
 
@@ -46,8 +48,8 @@ export function LyricsPanel({ track }: { track: Track | null }) {
     return (
       <EmptyState
         icon={<Mic2 size={28} />}
-        title="Lirik tidak tersedia"
-        message="Track ini belum punya file .lrc."
+        title={t('Lirik tidak tersedia')}
+        message={t('Track ini belum punya file .lrc.')}
       />
     );
   }
@@ -56,8 +58,8 @@ export function LyricsPanel({ track }: { track: Track | null }) {
     return (
       <EmptyState
         icon={<Mic2 size={28} />}
-        title="Lirik butuh koneksi"
-        message="Lirik tidak diunduh untuk mode offline."
+        title={t('Lirik butuh koneksi')}
+        message={t('Lirik tidak diunduh untuk mode offline.')}
       />
     );
   }
@@ -76,8 +78,8 @@ export function LyricsPanel({ track }: { track: Track | null }) {
     return (
       <EmptyState
         icon={<Mic2 size={28} />}
-        title="Lirik tidak tersedia"
-        message="File lirik tidak bisa dibaca."
+        title={t('Lirik tidak tersedia')}
+        message={t('File lirik tidak bisa dibaca.')}
       />
     );
   }

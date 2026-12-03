@@ -144,6 +144,12 @@ export function createApp(deps: AppDependencies): Express {
           if (
             extension === '.html' ||
             extension === '.webmanifest' ||
+            extension === '.ico' ||
+            base.startsWith('favicon') ||
+            base.startsWith('nada-icon') ||
+            base.startsWith('nada-n') ||
+            base.startsWith('nada-mark') ||
+            base.startsWith('apple-touch-icon') ||
             base === 'sw.js' ||
             /^sw-[^/]+\.js$/.test(base) ||
             base.startsWith('workbox-')

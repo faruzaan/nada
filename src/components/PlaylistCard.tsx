@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ListMusic, Play, Shuffle } from 'lucide-react';
 import type { PlaylistSummary } from '../../shared/types';
+import { useI18n } from '../i18n';
 import { usePlayer, useCurrentTrack } from '../player/store';
 import { usePlayPlaylist } from '../player/actions';
 import { Cover } from './Cover';
@@ -8,18 +9,19 @@ import { Menu, type MenuItem } from './Menu';
 import { PlayButton } from './PlayButton';
 
 export function PlaylistCard({ playlist }: { playlist: PlaylistSummary }) {
+  const { t } = useI18n();
   const playPlaylist = usePlayPlaylist();
   const current = useCurrentTrack();
   const isPlaying = usePlayer((state) => state.isPlaying);
   const active = current?.albumId === playlist.coverAlbumId && playlist.coverAlbumId !== null;
   const items: MenuItem[] = [
     {
-      label: 'Putar playlist',
+      label: t('Putar playlist'),
       icon: <Play size={16} />,
       onSelect: () => void playPlaylist(playlist.id),
     },
     {
-      label: 'Acak playlist',
+      label: t('Acak playlist'),
       icon: <Shuffle size={16} />,
       onSelect: () => void playPlaylist(playlist.id, true),
     },
@@ -28,7 +30,7 @@ export function PlaylistCard({ playlist }: { playlist: PlaylistSummary }) {
   return (
     <article className="media-card playlist-card">
       <div className="media-card__art">
-        <Link to={`/playlist/${playlist.id}`} aria-label={`Buka playlist ${playlist.name}`}>
+        <Link to={`/playlist/${playlist.id}`} aria-label={t('Buka playlist {name}', { name: playlist.name })}>
           <Cover
             albumId={playlist.coverAlbumId}
             version={playlist.coverVersion}
@@ -39,7 +41,7 @@ export function PlaylistCard({ playlist }: { playlist: PlaylistSummary }) {
         </Link>
         <div className="playlist-card__badge">
           <ListMusic size={14} />
-          <span>{playlist.isAuto ? 'Auto' : playlist.isShared ? 'Bersama' : 'Playlist'}</span>
+          <span>{playlist.isAuto ? 'Auto' : playlist.isShared ? t('Bersama') : t('Playlist')}</span>
         </div>
         <PlayButton
           playing={false}
@@ -53,7 +55,7 @@ export function PlaylistCard({ playlist }: { playlist: PlaylistSummary }) {
         {playlist.name}
       </Link>
       <div className="media-card__sub">
-        {playlist.trackCount} lagu
+        {t('{count} lagu', { count: playlist.trackCount })}
         {playlist.ownerName ? ` · ${playlist.ownerName}` : ''}
       </div>
     </article>

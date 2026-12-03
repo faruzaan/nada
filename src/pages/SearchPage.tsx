@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Music2, Search as SearchIcon, X } from 'lucide-react';
 import type { SearchResults, Track } from '../../shared/types';
 import { api } from '../api';
+import { t } from '../i18n';
 import { AlbumCard } from '../components/AlbumCard';
 import { ArtistCard } from '../components/ArtistCard';
 import { EmptyState } from '../components/EmptyState';
@@ -89,11 +90,11 @@ export function SearchPage() {
   }
 
   const tabs: { id: Tab; label: string; count?: number }[] = [
-    { id: 'all', label: 'Semua' },
-    { id: 'tracks', label: 'Lagu', count: search.data?.tracks.length },
-    { id: 'albums', label: 'Album', count: search.data?.albums.length },
-    { id: 'artists', label: 'Artist', count: search.data?.artists.length },
-    { id: 'playlists', label: 'Playlist', count: search.data?.playlists.length },
+    { id: 'all', label: t('Semua') },
+    { id: 'tracks', label: t('Lagu'), count: search.data?.tracks.length },
+    { id: 'albums', label: t('Album (plural)'), count: search.data?.albums.length },
+    { id: 'artists', label: t('Artist (plural)'), count: search.data?.artists.length },
+    { id: 'playlists', label: t('Playlist (plural)'), count: search.data?.playlists.length },
   ];
 
   return (
@@ -104,12 +105,12 @@ export function SearchPage() {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Cari lagu, album, artist…"
+            placeholder={t('Cari lagu, album, artist…')}
             autoFocus
-            aria-label="Cari"
+            aria-label={t('Cari')}
           />
           {query && (
-            <button type="button" className="icon-button icon-button--small" onClick={() => setQuery('')} aria-label="Bersihkan">
+            <button type="button" className="icon-button icon-button--small" onClick={() => setQuery('')} aria-label={t('Bersihkan')}>
               <X size={17} />
             </button>
           )}
@@ -121,7 +122,7 @@ export function SearchPage() {
           {recent.length > 0 && (
             <section className="section">
               <div className="section__header">
-                <h2>Pencarian terakhir</h2>
+                <h2>{t('Pencarian terakhir')}</h2>
                 <button
                   type="button"
                   className="text-link"
@@ -130,7 +131,7 @@ export function SearchPage() {
                     setRecent([]);
                   }}
                 >
-                  Hapus
+                  {t('Hapus')}
                 </button>
               </div>
               <div className="chip-row">
@@ -150,7 +151,7 @@ export function SearchPage() {
 
           <section className="section">
             <div className="section__header">
-              <h2>Jelajahi genre</h2>
+              <h2>{t('Jelajahi genre')}</h2>
             </div>
             {genres.isLoading ? (
               <div className="genre-grid">
@@ -172,12 +173,12 @@ export function SearchPage() {
                     }}
                   >
                     <span>{genre.genre}</span>
-                    <small>{genre.albumCount} album</small>
+                    <small>{t('{count} album', { count: genre.albumCount })}</small>
                   </Link>
                 ))}
               </div>
             ) : (
-              <p className="muted">Genre belum tersedia. Jalankan enrichment metadata di Pengaturan.</p>
+              <p className="muted">{t('Genre belum tersedia. Jalankan enrichment metadata di Pengaturan.')}</p>
             )}
           </section>
         </div>
@@ -186,14 +187,14 @@ export function SearchPage() {
       ) : search.isError ? (
         <EmptyState
           icon={<Music2 size={30} />}
-          title="Pencarian gagal"
-          message={search.error instanceof Error ? search.error.message : 'Coba lagi.'}
+          title={t('Pencarian gagal')}
+          message={search.error instanceof Error ? search.error.message : t('Coba lagi.')}
         />
       ) : total === 0 ? (
         <EmptyState
           icon={<SearchIcon size={30} />}
-          title={`Tidak ada hasil untuk “${debounced}”`}
-          message="Coba kata kunci lain, atau cek ejaan."
+          title={t('Tidak ada hasil untuk “{query}”', { query: debounced })}
+          message={t('Coba kata kunci lain, atau cek ejaan.')}
         />
       ) : (
         <>
@@ -214,7 +215,7 @@ export function SearchPage() {
           {(tab === 'all' || tab === 'tracks') && search.data!.tracks.length > 0 && (
             <section className="section">
               <div className="section__header">
-                <h2>Lagu</h2>
+                <h2>{t('Lagu')}</h2>
               </div>
               <div className="track-list">
                 {search.data!.tracks.slice(0, tab === 'all' ? 5 : 30).map((track, index) => (
@@ -237,7 +238,7 @@ export function SearchPage() {
           {(tab === 'all' || tab === 'albums') && search.data!.albums.length > 0 && (
             <section className="section">
               <div className="section__header">
-                <h2>Album</h2>
+                <h2>{t('Album (plural)')}</h2>
               </div>
               <div className="card-grid">
                 {search.data!.albums.slice(0, tab === 'all' ? 4 : 24).map((album) => (
@@ -250,7 +251,7 @@ export function SearchPage() {
           {(tab === 'all' || tab === 'artists') && search.data!.artists.length > 0 && (
             <section className="section">
               <div className="section__header">
-                <h2>Artist</h2>
+                <h2>{t('Artist (plural)')}</h2>
               </div>
               <div className="card-grid">
                 {search.data!.artists.slice(0, tab === 'all' ? 4 : 24).map((artist) => (
@@ -263,7 +264,7 @@ export function SearchPage() {
           {(tab === 'all' || tab === 'playlists') && search.data!.playlists.length > 0 && (
             <section className="section">
               <div className="section__header">
-                <h2>Playlist</h2>
+                <h2>{t('Playlist (plural)')}</h2>
               </div>
               <div className="card-grid">
                 {search.data!.playlists.slice(0, tab === 'all' ? 4 : 24).map((playlist) => (

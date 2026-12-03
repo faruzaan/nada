@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { Pause, Play } from 'lucide-react';
 
 interface PlayButtonProps {
@@ -25,8 +26,8 @@ export function PlayButton({
         event.stopPropagation();
         onClick();
       }}
-      aria-label={label ?? (playing ? 'Jeda' : 'Putar')}
-      title={label ?? (playing ? 'Jeda' : 'Putar')}
+      aria-label={label ?? (playing ? t('Jeda') : t('Putar'))}
+      title={label ?? (playing ? t('Jeda') : t('Putar'))}
       disabled={disabled}
     >
       {playing ? (

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Heart } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
+import { useI18n } from '../i18n';
 import { usePlayer } from '../player/store';
 import { toast } from '../ui/toast';
 
@@ -24,6 +25,7 @@ export function FavoriteButton({
   label = false,
   onChanged,
 }: FavoriteButtonProps) {
+  const { t } = useI18n();
   const [favorite, setFavorite] = useState(isFavorite);
   const [busy, setBusy] = useState(false);
   const queryClient = useQueryClient();
@@ -47,7 +49,7 @@ export function FavoriteButton({
       }
     } catch (error) {
       setFavorite(!next);
-      toast(error instanceof Error ? error.message : 'Gagal mengubah favorit', 'error');
+      toast(error instanceof Error ? error.message : t('Gagal mengubah favorit'), 'error');
     } finally {
       setBusy(false);
     }
@@ -58,12 +60,12 @@ export function FavoriteButton({
       type="button"
       className={`icon-button favorite-button ${favorite ? 'is-active' : ''} ${className}`}
       onClick={toggle}
-      aria-label={favorite ? 'Hapus dari favorit' : 'Tambah ke favorit'}
-      title={favorite ? 'Hapus dari favorit' : 'Tambah ke favorit'}
+      aria-label={favorite ? t('Hapus dari favorit') : t('Tambah ke favorit')}
+      title={favorite ? t('Hapus dari favorit') : t('Tambah ke favorit')}
       disabled={busy}
     >
       <Heart size={size} fill={favorite ? 'currentColor' : 'none'} />
-      {label && <span>{favorite ? 'Disukai' : 'Suka'}</span>}
+      {label && <span>{favorite ? t('Disukai') : t('Suka')}</span>}
     </button>
   );
 }

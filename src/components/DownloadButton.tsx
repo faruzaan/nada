@@ -1,6 +1,7 @@
 import { Check, Download, Loader2, WifiOff } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useAuth } from '../auth';
+import { useI18n } from '../i18n';
 import { useOnline } from '../lib/useOnline';
 import { collectionKey, getOfflineCollection } from '../offline/db';
 import { useDownloads } from '../offline/downloads';
@@ -15,6 +16,7 @@ interface DownloadButtonProps {
 
 export function DownloadButton({ type, id, label = true, className = '' }: DownloadButtonProps) {
   const { user } = useAuth();
+  const { t } = useI18n();
   const online = useOnline();
   const jobKey = user ? collectionKey(user.id, type, id) : '';
   const job = useDownloads((state) => (jobKey ? state.jobs[jobKey] : undefined));
@@ -34,15 +36,15 @@ export function DownloadButton({ type, id, label = true, className = '' }: Downl
     if (!user) return;
     if (active && job) {
       cancel(job.key);
-      toast('Unduhan dibatalkan', 'info');
+      toast(t('Unduhan dibatalkan'), 'info');
       return;
     }
     if (downloaded) {
-      toast('Sudah terunduh. Kelola di halaman Downloads.', 'info');
+      toast(t('Sudah terunduh. Kelola di halaman Downloads.'), 'info');
       return;
     }
     if (!online) {
-      toast('Butuh koneksi untuk mengunduh', 'error');
+      toast(t('Butuh koneksi untuk mengunduh'), 'error');
       return;
     }
     void start(user.id, type, id);
@@ -53,7 +55,7 @@ export function DownloadButton({ type, id, label = true, className = '' }: Downl
     content = (
       <>
         <Loader2 size={17} className="spin" />
-        {label && <span>{job.total ? `${job.completed}/${job.total}` : 'Menyiapkan…'}</span>}
+        {label && <span>{job.total ? `${job.completed}/${job.total}` : t('Menyiapkan…')}</span>}
         {label && job.total > 0 && <span className="download-percent">{progress}%</span>}
       </>
     );
@@ -61,21 +63,21 @@ export function DownloadButton({ type, id, label = true, className = '' }: Downl
     content = (
       <>
         <Check size={17} />
-        {label && <span>Terunduh</span>}
+        {label && <span>{t('Terunduh')}</span>}
       </>
     );
   } else if (!online) {
     content = (
       <>
         <WifiOff size={17} />
-        {label && <span>Offline</span>}
+        {label && <span>{t('Offline')}</span>}
       </>
     );
   } else {
     content = (
       <>
         <Download size={17} />
-        {label && <span>{job?.status === 'error' ? 'Coba lagi' : 'Unduh'}</span>}
+        {label && <span>{job?.status === 'error' ? t('Coba lagi') : t('Unduh')}</span>}
       </>
     );
   }
@@ -90,10 +92,10 @@ export function DownloadButton({ type, id, label = true, className = '' }: Downl
       disabled={!online && !downloaded && !active}
       title={
         active
-          ? 'Batalkan unduhan'
+          ? t('Batalkan unduhan')
           : downloaded
-            ? 'Tersedia offline'
-            : 'Unduh untuk diputar offline'
+            ? t('Tersedia offline')
+            : t('Unduh untuk diputar offline')
       }
     >
       {content}

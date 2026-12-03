@@ -10,6 +10,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { useAuth } from '../auth';
+import { useI18n } from '../i18n';
 import { useOnline } from '../lib/useOnline';
 import { useRemote } from '../remote/store';
 import { useUI } from '../ui/ui';
@@ -24,11 +25,11 @@ const TITLES: Record<string, string> = {
   '/settings': 'Pengaturan',
   '/car': 'Car Mode',
 };
-
 export function TopBar() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout } = useAuth();
+  const { t } = useI18n();
   const online = useOnline();
   const deviceId = useRemote((state) => state.deviceId);
   const devices = useRemote((state) => state.devices);
@@ -36,29 +37,30 @@ export function TopBar() {
   const remoteCount = devices.filter(
     (device) => device.id !== deviceId && device.isActive,
   ).length;
-  const title =
+  const title = t(
     TITLES[location.pathname] ??
-    (location.pathname.startsWith('/album/')
-      ? 'Album'
-      : location.pathname.startsWith('/artist/')
-        ? 'Artist'
-        : location.pathname.startsWith('/playlist/')
-          ? 'Playlist'
-          : 'Nada');
+      (location.pathname.startsWith('/album/')
+        ? 'Album (singular)'
+        : location.pathname.startsWith('/artist/')
+          ? 'Artist (singular)'
+          : location.pathname.startsWith('/playlist/')
+            ? 'Playlist (singular)'
+            : 'Nada'),
+  );
 
   const items: MenuItem[] = [
     {
-      label: 'Pengaturan',
+      label: t('Pengaturan'),
       icon: <Settings size={16} />,
       onSelect: () => navigate('/settings'),
     },
     {
-      label: 'Car Mode',
+      label: t('Car Mode'),
       icon: <Sparkles size={16} />,
       onSelect: () => navigate('/car'),
     },
     {
-      label: 'Keluar',
+      label: t('Keluar'),
       icon: <LogOut size={16} />,
       danger: true,
       onSelect: () => void logout(),
@@ -73,7 +75,7 @@ export function TopBar() {
             type="button"
             className="icon-button"
             onClick={() => navigate(-1)}
-            aria-label="Kembali"
+            aria-label={t('Kembali')}
           >
             <ChevronLeft size={20} />
           </button>
@@ -81,7 +83,7 @@ export function TopBar() {
             type="button"
             className="icon-button"
             onClick={() => navigate(1)}
-            aria-label="Maju"
+            aria-label={t('Maju')}
           >
             <ChevronRight size={20} />
           </button>
@@ -98,8 +100,8 @@ export function TopBar() {
           type="button"
           className="icon-button"
           onClick={openRemote}
-          aria-label="Remote control"
-          title="Remote control"
+          aria-label={t('Remote control')}
+          title={t('Remote control')}
         >
           <MonitorSpeaker size={19} />
           {remoteCount > 0 && <span className="remote-count">{remoteCount}</span>}
@@ -108,7 +110,7 @@ export function TopBar() {
           <span className="topbar__username">{user?.username}</span>
           <Menu
             items={items}
-            label="Menu pengguna"
+            label={t('Menu pengguna')}
             className="user-menu"
             trigger={
               <span className="avatar">

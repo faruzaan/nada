@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useCallback, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
@@ -24,10 +25,10 @@ import { getOfflineCollections } from '../offline/db';
 type Tab = 'albums' | 'artists' | 'songs' | 'playlists' | 'downloaded';
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'albums', label: 'Album' },
-  { id: 'artists', label: 'Artist' },
+  { id: 'albums', label: 'Album (plural)' },
+  { id: 'artists', label: 'Artist (plural)' },
   { id: 'songs', label: 'Lagu' },
-  { id: 'playlists', label: 'Playlist' },
+  { id: 'playlists', label: 'Playlist (plural)' },
   { id: 'downloaded', label: 'Offline' },
 ];
 
@@ -143,14 +144,16 @@ export function LibraryPage() {
     <div className="page page--library">
       <header className="page-header">
         <div>
-          <p className="eyebrow">Koleksi</p>
-          <h1>Library kamu</h1>
+          <p className="eyebrow">{t('Koleksi')}</p>
+          <h1>{t('Library kamu')}</h1>
           <p className="muted">
             {online
-              ? `${health.data?.albums ?? 0} album · ${health.data?.artists ?? 0} artist · ${
-                  health.data?.tracks ?? 0
-                } lagu`
-              : 'Mode offline — hanya koleksi terunduh yang tampil.'}
+              ? t('{albumCount} album · {artistCount} artist · {trackCount} lagu', {
+                  albumCount: health.data?.albums ?? 0,
+                  artistCount: health.data?.artists ?? 0,
+                  trackCount: health.data?.tracks ?? 0,
+                })
+              : t('Mode offline — hanya koleksi terunduh yang tampil.')}
           </p>
         </div>
         <div className="library-sort">
@@ -167,24 +170,24 @@ export function LibraryPage() {
               >
                 {tab === 'albums' && (
                   <>
-                    <option value="recent">Terbaru</option>
-                    <option value="title">Judul</option>
-                    <option value="artist">Artist</option>
-                    <option value="year">Tahun</option>
+                    <option value="recent">{t('Terbaru')}</option>
+                    <option value="title">{t('Judul')}</option>
+                    <option value="artist">{t('Artist')}</option>
+                    <option value="year">{t('Tahun')}</option>
                   </>
                 )}
                 {tab === 'artists' && (
                   <>
-                    <option value="name">Nama</option>
-                    <option value="recent">Terbaru</option>
+                    <option value="name">{t('Nama')}</option>
+                    <option value="recent">{t('Terbaru')}</option>
                   </>
                 )}
                 {tab === 'songs' && (
                   <>
-                    <option value="title">Judul</option>
-                    <option value="album">Album</option>
-                    <option value="recent">Terbaru</option>
-                    <option value="played">Paling sering</option>
+                    <option value="title">{t('Judul')}</option>
+                    <option value="album">{t('Album')}</option>
+                    <option value="recent">{t('Terbaru')}</option>
+                    <option value="played">{t('Paling sering')}</option>
                   </>
                 )}
               </select>
@@ -201,7 +204,7 @@ export function LibraryPage() {
             className={tab === item.id ? 'is-active' : ''}
             onClick={() => setTab(item.id)}
           >
-            {item.label}
+            {t(item.label)}
           </button>
         ))}
       </div>
@@ -227,11 +230,11 @@ export function LibraryPage() {
       {!online && tab !== 'downloaded' && (
         <EmptyState
           icon={<Download size={30} />}
-          title="Kamu sedang offline"
-          message="Buka tab Offline untuk memutar koleksi yang sudah diunduh."
+          title={t('Kamu sedang offline')}
+          message={t('Buka tab Offline untuk memutar koleksi yang sudah diunduh.')}
           action={
             <button type="button" className="button button--primary" onClick={() => setTab('downloaded')}>
-              Lihat unduhan
+              {t('Lihat unduhan')}
             </button>
           }
         />
@@ -253,10 +256,10 @@ export function LibraryPage() {
                 ))}
               </div>
               <Sentinel onVisible={loadMoreAlbums} disabled={!albums.hasNextPage} />
-              {albums.isFetchingNextPage && <p className="muted center">Memuat…</p>}
+              {albums.isFetchingNextPage && <p className="muted center">{t('Memuat…')}</p>}
             </>
           ) : (
-            <EmptyState icon={<Music2 size={30} />} title="Belum ada album" />
+            <EmptyState icon={<Music2 size={30} />} title={t('Belum ada album')} />
           )}
         </>
       )}
@@ -277,10 +280,10 @@ export function LibraryPage() {
                 ))}
               </div>
               <Sentinel onVisible={loadMoreArtists} disabled={!artists.hasNextPage} />
-              {artists.isFetchingNextPage && <p className="muted center">Memuat…</p>}
+              {artists.isFetchingNextPage && <p className="muted center">{t('Memuat…')}</p>}
             </>
           ) : (
-            <EmptyState icon={<Music2 size={30} />} title="Belum ada artist" />
+            <EmptyState icon={<Music2 size={30} />} title={t('Belum ada artist')} />
           )}
         </>
       )}
@@ -291,12 +294,12 @@ export function LibraryPage() {
             <RowSkeleton count={12} />
           ) : songItems.length ? (
             <>
-              <TrackList tracks={songItems} contextLabel="Semua lagu" showAlbum showCover />
+              <TrackList tracks={songItems} contextLabel={t('Semua lagu')} showAlbum showCover />
               <Sentinel onVisible={loadMoreSongs} disabled={!songs.hasNextPage} />
-              {songs.isFetchingNextPage && <p className="muted center">Memuat…</p>}
+              {songs.isFetchingNextPage && <p className="muted center">{t('Memuat…')}</p>}
             </>
           ) : (
-            <EmptyState icon={<Music2 size={30} />} title="Belum ada lagu" />
+            <EmptyState icon={<Music2 size={30} />} title={t('Belum ada lagu')} />
           )}
         </>
       )}
@@ -318,8 +321,8 @@ export function LibraryPage() {
           ) : (
             <EmptyState
               icon={<ListMusic size={30} />}
-              title="Belum ada playlist"
-              message="Buat playlist dari sidebar."
+              title={t('Belum ada playlist')}
+              message={t('Buat playlist dari sidebar.')}
             />
           )}
         </>
@@ -351,8 +354,8 @@ export function LibraryPage() {
                   </div>
                   <div className="media-card__title">{collection.name}</div>
                   <div className="media-card__sub">
-                    {collection.type === 'album' ? 'Album' : 'Playlist'} · {collection.trackIds.length}{' '}
-                    lagu
+                    {collection.type === 'album' ? t('Album (singular)') : t('Playlist (singular)')} ·{' '}
+                    {t('{count} lagu', { count: collection.trackIds.length })}
                   </div>
                 </Link>
               ))}
@@ -360,11 +363,11 @@ export function LibraryPage() {
           ) : (
             <EmptyState
               icon={<Library size={30} />}
-              title="Belum ada unduhan"
-              message="Unduh album atau playlist untuk mendengarkan tanpa internet."
+              title={t('Belum ada unduhan')}
+              message={t('Unduh album atau playlist untuk mendengarkan tanpa internet.')}
               action={
                 <Link to="/downloads" className="button button--primary">
-                  Buka Downloads
+                  {t('Buka Downloads')}
                 </Link>
               }
             />

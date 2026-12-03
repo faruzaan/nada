@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import {
   createContext,
   useCallback,
@@ -10,6 +11,7 @@ import {
 import { Navigate } from 'react-router-dom';
 import type { AuthResponse, User } from '../shared/types';
 import { api } from './api';
+import { BrandMark } from './components/BrandMark';
 import { usePlayer } from './player/store';
 
 const CACHE_KEY = 'nada.user';
@@ -138,7 +140,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   if (loading) {
     return (
       <div className="splash-screen">
-        <div className="brand-mark brand-mark--large">N</div>
+        <BrandMark large />
         <div className="splash-pulse" />
       </div>
     );
@@ -160,18 +162,18 @@ export function ForcePasswordChange() {
     event.preventDefault();
     setError(null);
     if (next.length < 8) {
-      setError('Password baru minimal 8 karakter');
+      setError(t('Password baru minimal 8 karakter'));
       return;
     }
     if (next !== confirm) {
-      setError('Konfirmasi password tidak sama');
+      setError(t('Konfirmasi password tidak sama'));
       return;
     }
     setBusy(true);
     try {
       await changePassword(current, next);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal mengganti password');
+      setError(err instanceof Error ? err.message : t('Gagal mengganti password'));
     } finally {
       setBusy(false);
     }
@@ -181,15 +183,17 @@ export function ForcePasswordChange() {
     <div className="auth-screen">
       <form className="auth-card" onSubmit={submit}>
         <div className="auth-brand">
-          <span className="brand-mark">N</span>
-          <span>Nada</span>
+          <BrandMark />
+          <span>{t('Nada')}</span>
         </div>
-        <h1>Ganti password</h1>
+        <h1>{t('Ganti password')}</h1>
         <p className="muted">
-          Halo {user?.username}, password sementara wajib diganti sebelum melanjutkan.
+          {t('Halo {username}, password sementara wajib diganti sebelum melanjutkan.', {
+            username: user?.username ?? '',
+          })}
         </p>
         <label>
-          Password saat ini
+          {t('Password saat ini')}
           <input
             type="password"
             value={current}
@@ -199,7 +203,7 @@ export function ForcePasswordChange() {
           />
         </label>
         <label>
-          Password baru
+          {t('Password baru')}
           <input
             type="password"
             value={next}
@@ -209,7 +213,7 @@ export function ForcePasswordChange() {
           />
         </label>
         <label>
-          Ulangi password baru
+          {t('Ulangi password baru')}
           <input
             type="password"
             value={confirm}
@@ -220,10 +224,10 @@ export function ForcePasswordChange() {
         </label>
         {error && <div className="form-error">{error}</div>}
         <button className="button button--primary" disabled={busy} type="submit">
-          {busy ? 'Menyimpan…' : 'Simpan password'}
+          {busy ? t('Menyimpan…') : t('Simpan password')}
         </button>
         <button className="button button--ghost" type="button" onClick={() => void logout()}>
-          Keluar
+          {t('Keluar')}
         </button>
       </form>
     </div>

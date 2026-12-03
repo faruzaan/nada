@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   Car,
@@ -68,9 +69,9 @@ export function RemoteModal() {
       });
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
-        toast('Perangkat tujuan sedang offline', 'error');
+        toast(t('Perangkat tujuan sedang offline'), 'error');
       } else {
-        toast(error instanceof Error ? error.message : 'Gagal mengirim perintah', 'error');
+        toast(error instanceof Error ? error.message : t('Gagal mengirim perintah'), 'error');
       }
     } finally {
       setBusy(null);
@@ -91,7 +92,7 @@ export function RemoteModal() {
 
 
   return (
-    <Modal open={open} onClose={close} title="Remote control" className="modal--remote">
+    <Modal open={open} onClose={close} title={t('Remote control')} className="modal--remote">
       <div className="remote">
         <p className="muted remote__hint">
           Kontrol pemutaran di perangkat lain yang login dengan akun yang sama.
@@ -100,8 +101,8 @@ export function RemoteModal() {
         {activeOther.length === 0 ? (
           <EmptyState
             icon={<MonitorSpeaker size={30} />}
-            title="Belum ada perangkat lain"
-            message="Buka Nada di HP, tablet, atau browser lain dengan akun yang sama, lalu buka menu ini lagi."
+            title={t('Belum ada perangkat lain')}
+            message={t('Buka Nada di HP, tablet, atau browser lain dengan akun yang sama, lalu buka menu ini lagi.')}
           />
         ) : (
           <div className="remote__devices">
@@ -117,7 +118,7 @@ export function RemoteModal() {
                 </span>
                 <span className="remote-device__meta">
                   <strong>{device.name}</strong>
-                  <small>{device.kind === 'mobile' ? 'Mobile' : device.kind === 'car' ? 'Car Mode' : 'Browser'}</small>
+                  <small>{device.kind === 'mobile' ? t('Mobile') : device.kind === 'car' ? t('Car Mode') : t('Browser')}</small>
                 </span>
                 <span className="remote-device__status">
                   <span className="remote-device__dot" />
@@ -132,7 +133,7 @@ export function RemoteModal() {
           <section className="remote-player">
             <div className="remote-player__header">
               <div>
-                <span className="eyebrow">Mengontrol</span>
+                <span className="eyebrow">{t('Mengontrol')}</span>
                 <strong>{target.name}</strong>
               </div>
               <button
@@ -172,7 +173,7 @@ export function RemoteModal() {
                     onChange={(event) => seek(Number(event.target.value))}
                     className="range range--progress"
                     style={{ '--range-progress': `${duration > 0 ? (position / duration) * 100 : 0}%` } as CSSProperties}
-                    aria-label="Posisi lagu di perangkat tujuan"
+                    aria-label={t('Posisi lagu di perangkat tujuan')}
                   />
                   <div className="remote-player__times">
                     <span>{formatDuration(position)}</span>
@@ -185,7 +186,7 @@ export function RemoteModal() {
                     type="button"
                     className={`icon-button ${targetState?.shuffle ? 'is-active' : ''}`}
                     onClick={() => void send('shuffle')}
-                    aria-label="Acak"
+                    aria-label={t('Acak')}
                     disabled={busy === 'shuffle'}
                   >
                     <Shuffle size={19} />
@@ -194,7 +195,7 @@ export function RemoteModal() {
                     type="button"
                     className="icon-button"
                     onClick={() => void send('prev')}
-                    aria-label="Sebelumnya"
+                    aria-label={t('Sebelumnya')}
                     disabled={busy === 'prev'}
                   >
                     <SkipBack size={22} fill="currentColor" />
@@ -203,7 +204,7 @@ export function RemoteModal() {
                     type="button"
                     className="remote-player__play"
                     onClick={() => void send('toggle')}
-                    aria-label={playing ? 'Jeda' : 'Putar'}
+                    aria-label={playing ? t('Jeda') : t('Putar')}
                     disabled={busy === 'toggle'}
                   >
                     {playing ? <Pause size={26} fill="currentColor" /> : <Play size={26} fill="currentColor" />}
@@ -212,7 +213,7 @@ export function RemoteModal() {
                     type="button"
                     className="icon-button"
                     onClick={() => void send('next')}
-                    aria-label="Berikutnya"
+                    aria-label={t('Berikutnya')}
                     disabled={busy === 'next'}
                   >
                     <SkipForward size={22} fill="currentColor" />
@@ -221,7 +222,7 @@ export function RemoteModal() {
                     type="button"
                     className={`icon-button ${targetState?.repeat !== 'off' ? 'is-active' : ''}`}
                     onClick={() => void send('repeat')}
-                    aria-label="Ulangi"
+                    aria-label={t('Ulangi')}
                     disabled={busy === 'repeat'}
                   >
                     {targetState?.repeat === 'one' ? <Repeat1 size={19} /> : <Repeat size={19} />}
@@ -233,7 +234,7 @@ export function RemoteModal() {
                     type="button"
                     className="icon-button"
                     onClick={() => void send('mute')}
-                    aria-label="Bisukan"
+                    aria-label={t('Bisukan')}
                     disabled={busy === 'mute'}
                   >
                     {targetState?.muted || targetState?.volume === 0 ? (
@@ -251,7 +252,7 @@ export function RemoteModal() {
                     onChange={(event) => setTargetVolume(Number(event.target.value))}
                     className="range range--volume"
                     style={{ '--range-progress': `${(targetState?.muted ? 0 : targetState?.volume ?? 0.85) * 100}%` } as CSSProperties}
-                    aria-label="Volume perangkat tujuan"
+                    aria-label={t('Volume perangkat tujuan')}
                   />
                 </div>
               </>

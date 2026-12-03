@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { ListMusic, Play, Shuffle, UserRound } from 'lucide-react';
 import type { AlbumSummary } from '../../shared/types';
+import { useI18n } from '../i18n';
 import { usePlayer, useCurrentTrack } from '../player/store';
 import { usePlayAlbum, useQueueAlbum } from '../player/actions';
 import { Cover } from './Cover';
@@ -13,6 +14,7 @@ interface AlbumCardProps {
 }
 
 export function AlbumCard({ album, className = '' }: AlbumCardProps) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const playAlbum = usePlayAlbum();
   const queueAlbum = useQueueAlbum();
@@ -22,21 +24,21 @@ export function AlbumCard({ album, className = '' }: AlbumCardProps) {
   const playing = albumActive && isPlaying;
 
   const items: MenuItem[] = [
-    { label: 'Putar album', icon: <Play size={16} />, onSelect: () => void playAlbum(album.id) },
+    { label: t('Putar album'), icon: <Play size={16} />, onSelect: () => void playAlbum(album.id) },
     {
-      label: 'Acak album',
+      label: t('Acak album'),
       icon: <Shuffle size={16} />,
       onSelect: () => void playAlbum(album.id, true),
     },
     {
-      label: 'Tambah ke antrean',
+      label: t('Tambah ke antrean'),
       icon: <ListMusic size={16} />,
       onSelect: () => void queueAlbum(album.id),
     },
     ...(album.artistId
       ? [
           {
-            label: 'Lihat artist',
+            label: t('Lihat artist'),
             icon: <UserRound size={16} />,
             onSelect: () => navigate(`/artist/${album.artistId}`),
           },
@@ -47,7 +49,7 @@ export function AlbumCard({ album, className = '' }: AlbumCardProps) {
   return (
     <article className={`media-card album-card ${className}`}>
       <div className="media-card__art">
-        <Link to={`/album/${album.id}`} aria-label={`Buka album ${album.title}`}>
+        <Link to={`/album/${album.id}`} aria-label={t('Buka album {title}', { title: album.title })}>
           <Cover
             albumId={album.id}
             version={album.coverVersion}

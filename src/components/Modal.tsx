@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { t } from '../i18n';
 
 interface ModalProps {
   open: boolean;
@@ -37,7 +38,7 @@ export function Modal({ open, onClose, title, children, className = '' }: ModalP
       <div className={`modal ${className}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal__header">
           {title && <h2>{title}</h2>}
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Tutup">
+          <button type="button" className="icon-button" onClick={onClose} aria-label={t('Tutup')}>
             <X size={20} />
           </button>
         </div>

@@ -8,11 +8,5 @@
   </defs>
   <rect width="64" height="64" rx="16" fill="#0b0b0f"/>
   <rect x="5" y="5" width="54" height="54" rx="14" fill="url(#g)"/>
-  <g fill="#ffffff">
-    <rect x="15" y="27" width="5" height="10" rx="2.5"/>
-    <rect x="23" y="21" width="5" height="22" rx="2.5"/>
-    <rect x="31" y="15" width="5" height="34" rx="2.5"/>
-    <rect x="39" y="21" width="5" height="22" rx="2.5"/>
-    <rect x="47" y="27" width="5" height="10" rx="2.5"/>
-  </g>
+  <path d="M20 45V19h5.6l12.8 17.8V19H44v26h-5.6L25.6 27.2V45H20Z" fill="#ffffff"/>
 </svg>

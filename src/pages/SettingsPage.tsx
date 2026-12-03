@@ -1,3 +1,4 @@
+import { t, useI18n, type Locale } from '../i18n';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -5,6 +6,7 @@ import {
   Database,
   HardDrive,
   KeyRound,
+  Languages,
   LogOut,
   RefreshCw,
   ScanSearch,
@@ -47,6 +49,7 @@ function StatCard({ label, value, icon }: { label: string; value: string; icon: 
 
 export function SettingsPage() {
   const { user, logout, changePassword } = useAuth();
+  const { locale, setLocale } = useI18n();
   const online = useOnline();
   const queryClient = useQueryClient();
   const [currentPassword, setCurrentPassword] = useState('');
@@ -76,11 +79,11 @@ export function SettingsPage() {
   async function submitPassword(event: React.FormEvent) {
     event.preventDefault();
     if (newPassword.length < 8) {
-      toast('Password baru minimal 8 karakter', 'error');
+      toast(t('Password baru minimal 8 karakter'), 'error');
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast('Konfirmasi password tidak sama', 'error');
+      toast(t('Konfirmasi password tidak sama'), 'error');
       return;
     }
     setPasswordBusy(true);
@@ -89,9 +92,9 @@ export function SettingsPage() {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      toast('Password diperbarui', 'success');
+      toast(t('Password diperbarui'), 'success');
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Gagal mengganti password', 'error');
+      toast(error instanceof Error ? error.message : t('Gagal mengganti password'), 'error');
     } finally {
       setPasswordBusy(false);
     }
@@ -101,9 +104,9 @@ export function SettingsPage() {
     try {
       await api.post('/api/admin/scan');
       await queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
-      toast('Scan dimulai', 'success');
+      toast(t('Scan dimulai'), 'success');
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Gagal memulai scan', 'error');
+      toast(error instanceof Error ? error.message : t('Gagal memulai scan'), 'error');
     }
   }
 
@@ -111,16 +114,16 @@ export function SettingsPage() {
     try {
       await api.post('/api/admin/enrich');
       await queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
-      toast('Enrichment dimulai', 'success');
+      toast(t('Enrichment dimulai'), 'success');
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Gagal memulai enrichment', 'error');
+      toast(error instanceof Error ? error.message : t('Gagal memulai enrichment'), 'error');
     }
   }
 
   async function createUser(event: React.FormEvent) {
     event.preventDefault();
     if (!newUsername.trim() || newUserPassword.length < 8) {
-      toast('Username wajib, password minimal 8 karakter', 'error');
+      toast(t('Username wajib, password minimal 8 karakter'), 'error');
       return;
     }
     setUserBusy(true);
@@ -135,16 +138,16 @@ export function SettingsPage() {
       setNewUserRole('user');
       await queryClient.invalidateQueries({ queryKey: ['admin-users'] });
       await queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
-      toast('User dibuat', 'success');
+      toast(t('User dibuat'), 'success');
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Gagal membuat user', 'error');
+      toast(error instanceof Error ? error.message : t('Gagal membuat user'), 'error');
     } finally {
       setUserBusy(false);
     }
   }
 
   async function resetPassword(target: AdminUser) {
-    if (!window.confirm(`Reset password untuk ${target.username}?`)) return;
+    if (!window.confirm(t('Reset password untuk {username}?', { username: target.username }))) return;
     try {
       const result = await api.post<{ password: string }>(
         `/api/admin/users/${target.id}/reset-password`,
@@ -152,18 +155,18 @@ export function SettingsPage() {
       setTempPassword({ username: target.username, password: result.password });
       await queryClient.invalidateQueries({ queryKey: ['admin-users'] });
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Gagal reset password', 'error');
+      toast(error instanceof Error ? error.message : t('Gagal reset password'), 'error');
     }
   }
 
   async function deleteUser(target: AdminUser) {
-    if (!window.confirm(`Hapus user ${target.username}?`)) return;
+    if (!window.confirm(t('Hapus user {username}?', { username: target.username }))) return;
     try {
       await api.delete(`/api/admin/users/${target.id}`);
       await queryClient.invalidateQueries({ queryKey: ['admin-users'] });
-      toast('User dihapus', 'success');
+      toast(t('User dihapus'), 'success');
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Gagal menghapus user', 'error');
+      toast(error instanceof Error ? error.message : t('Gagal menghapus user'), 'error');
     }
   }
 
@@ -171,12 +174,12 @@ export function SettingsPage() {
     <div className="page page--settings">
       <header className="page-header">
         <div>
-          <p className="eyebrow">Pengaturan</p>
-          <h1>Akun & server</h1>
-          <p className="muted">Kelola profil, keamanan, dan library Nada.</p>
+          <p className="eyebrow">{t('Pengaturan')}</p>
+          <h1>{t('Akun & server')}</h1>
+          <p className="muted">{t('Kelola profil, keamanan, dan library Nada.')}</p>
         </div>
         <button type="button" className="button button--ghost" onClick={() => void logout()}>
-          <LogOut size={16} /> Keluar
+          <LogOut size={16} /> {t('Keluar')}
         </button>
       </header>
 
@@ -186,16 +189,37 @@ export function SettingsPage() {
             <Shield size={20} />
           </div>
           <div>
-            <h2>Profil</h2>
-            <p className="muted">Informasi akun yang sedang aktif.</p>
+            <h2>{t('Profil')}</h2>
+            <p className="muted">{t('Informasi akun yang sedang aktif.')}</p>
           </div>
         </div>
         <div className="profile-card">
           <div className="avatar avatar--large">{user?.username.slice(0, 1).toUpperCase()}</div>
           <div>
             <strong>{user?.username}</strong>
-            <div className="muted">{user?.role === 'admin' ? 'Administrator' : 'User'}</div>
+            <div className="muted">{user?.role === 'admin' ? t('Administrator') : t('User')}</div>
           </div>
+        </div>
+      </section>
+
+      <section className="settings-section">
+        <div className="settings-section__head">
+          <div className="settings-icon">
+            <Languages size={20} />
+          </div>
+          <div>
+            <h2>{t('Bahasa')}</h2>
+            <p className="muted">{t('Pilih bahasa tampilan Nada.')}</p>
+          </div>
+        </div>
+        <div className="settings-form">
+          <label>
+            {t('Bahasa tampilan')}
+            <select value={locale} onChange={(event) => setLocale(event.target.value as Locale)}>
+              <option value="id">Bahasa Indonesia</option>
+              <option value="en">English</option>
+            </select>
+          </label>
         </div>
       </section>
 
@@ -205,13 +229,13 @@ export function SettingsPage() {
             <KeyRound size={20} />
           </div>
           <div>
-            <h2>Ganti password</h2>
-            <p className="muted">Minimal 8 karakter. Sesi lain akan keluar.</p>
+            <h2>{t('Ganti password')}</h2>
+            <p className="muted">{t('Minimal 8 karakter. Sesi lain akan keluar.')}</p>
           </div>
         </div>
         <form className="settings-form" onSubmit={submitPassword}>
           <label>
-            Password saat ini
+            {t('Password saat ini')}
             <input
               type="password"
               value={currentPassword}
@@ -221,7 +245,7 @@ export function SettingsPage() {
             />
           </label>
           <label>
-            Password baru
+            {t('Password baru')}
             <input
               type="password"
               value={newPassword}
@@ -231,7 +255,7 @@ export function SettingsPage() {
             />
           </label>
           <label>
-            Ulangi password baru
+            {t('Ulangi password baru')}
             <input
               type="password"
               value={confirmPassword}
@@ -241,7 +265,7 @@ export function SettingsPage() {
             />
           </label>
           <button type="submit" className="button button--primary" disabled={passwordBusy}>
-            {passwordBusy ? 'Menyimpan…' : 'Simpan password'}
+            {passwordBusy ? t('Menyimpan…') : t('Simpan password')}
           </button>
         </form>
       </section>
@@ -254,33 +278,33 @@ export function SettingsPage() {
                 <Activity size={20} />
               </div>
               <div>
-                <h2>Status library</h2>
-                <p className="muted">Scan dan enrichment metadata.</p>
+                <h2>{t('Status library')}</h2>
+                <p className="muted">{t('Scan dan enrichment metadata.')}</p>
               </div>
             </div>
             {!online ? (
-              <p className="muted">Butuh koneksi internet.</p>
+              <p className="muted">{t('Butuh koneksi internet.')}</p>
             ) : stats.isLoading ? (
-              <p className="muted">Memuat statistik…</p>
+              <p className="muted">{t('Memuat statistik…')}</p>
             ) : stats.data ? (
               <>
                 <div className="stat-grid">
-                  <StatCard label="Lagu" value={String(stats.data.tracks)} icon={<Database size={18} />} />
-                  <StatCard label="Album" value={String(stats.data.albums)} icon={<Database size={18} />} />
-                  <StatCard label="Artist" value={String(stats.data.artists)} icon={<Users size={18} />} />
-                  <StatCard label="Playlist" value={String(stats.data.playlists)} icon={<Database size={18} />} />
-                  <StatCard label="Database" value={formatBytes(stats.data.dbBytes)} icon={<HardDrive size={18} />} />
-                  <StatCard label="Cover" value={formatBytes(stats.data.coversBytes)} icon={<HardDrive size={18} />} />
+                  <StatCard label={t('Lagu')} value={String(stats.data.tracks)} icon={<Database size={18} />} />
+                  <StatCard label={t('Album')} value={String(stats.data.albums)} icon={<Database size={18} />} />
+                  <StatCard label={t('Artist')} value={String(stats.data.artists)} icon={<Users size={18} />} />
+                  <StatCard label={t('Playlist')} value={String(stats.data.playlists)} icon={<Database size={18} />} />
+                  <StatCard label={t('Database')} value={formatBytes(stats.data.dbBytes)} icon={<HardDrive size={18} />} />
+                  <StatCard label={t('Cover')} value={formatBytes(stats.data.coversBytes)} icon={<HardDrive size={18} />} />
                 </div>
 
                 <div className="admin-actions">
                   <button type="button" className="button button--soft" onClick={() => void triggerScan()}>
                     <RefreshCw size={16} className={stats.data.scan.running ? 'spin' : ''} />
-                    {stats.data.scan.running ? 'Scan berjalan…' : 'Scan library'}
+                    {stats.data.scan.running ? t('Scan berjalan…') : t('Scan library')}
                   </button>
                   <button type="button" className="button button--soft" onClick={() => void triggerEnrich()}>
                     <ScanSearch size={16} className={stats.data.enrichment.running ? 'spin' : ''} />
-                    {stats.data.enrichment.running ? 'Enrichment berjalan…' : 'Enrich metadata'}
+                    {stats.data.enrichment.running ? t('Enrichment berjalan…') : t('Enrich metadata')}
                   </button>
                 </div>
 
@@ -293,13 +317,16 @@ export function SettingsPage() {
                     {stats.data.scan.error ? ` · ${stats.data.scan.error}` : ''}
                   </span>
                   <span>
-                    Enrichment: {stats.data.enrichment.running ? 'berjalan' : 'idle'} ·{' '}
-                    {stats.data.enrichment.updated} diperbarui / {stats.data.enrichment.failed} gagal
+                    Enrichment: {stats.data.enrichment.running ? t('berjalan') : t('idle')} ·{' '}
+                    {t('{updated} diperbarui / {failed} gagal', {
+                      updated: stats.data.enrichment.updated,
+                      failed: stats.data.enrichment.failed,
+                    })}
                   </span>
                 </div>
               </>
             ) : (
-              <p className="muted">Gagal memuat statistik.</p>
+              <p className="muted">{t('Gagal memuat statistik.')}</p>
             )}
           </section>
 
@@ -309,8 +336,8 @@ export function SettingsPage() {
                 <Users size={20} />
               </div>
               <div>
-                <h2>User</h2>
-                <p className="muted">Kelola akses ke Nada.</p>
+                <h2>{t('User')}</h2>
+                <p className="muted">{t('Kelola akses ke Nada.')}</p>
               </div>
             </div>
 
@@ -318,25 +345,25 @@ export function SettingsPage() {
               <input
                 value={newUsername}
                 onChange={(event) => setNewUsername(event.target.value)}
-                placeholder="Username baru"
+                placeholder={t('Username baru')}
                 autoComplete="off"
               />
               <input
                 type="password"
                 value={newUserPassword}
                 onChange={(event) => setNewUserPassword(event.target.value)}
-                placeholder="Password sementara"
+                placeholder={t('Password sementara')}
                 autoComplete="new-password"
               />
               <select
                 value={newUserRole}
                 onChange={(event) => setNewUserRole(event.target.value as 'user' | 'admin')}
               >
-                <option value="user">User</option>
+                <option value="user">{t('User')}</option>
                 <option value="admin">Admin</option>
               </select>
               <button type="submit" className="button button--primary" disabled={userBusy}>
-                <UserPlus size={16} /> Tambah
+                <UserPlus size={16} /> {t('Tambah')}
               </button>
             </form>
 
@@ -348,8 +375,8 @@ export function SettingsPage() {
                     <div>
                       <strong>{item.username}</strong>
                       <span className="muted">
-                        {item.role === 'admin' ? 'Admin' : 'User'}
-                        {item.mustChangePassword ? ' · wajib ganti password' : ''}
+                        {item.role === 'admin' ? 'Admin' : t('User')}
+                        {item.mustChangePassword ? ` · ${t('wajib ganti password')}` : ''}
                       </span>
                     </div>
                   </div>
@@ -366,7 +393,7 @@ export function SettingsPage() {
                         type="button"
                         className="icon-button"
                         onClick={() => void deleteUser(item)}
-                        aria-label={`Hapus ${item.username}`}
+                        aria-label={t('Hapus {username}', { username: item.username })}
                       >
                         <Trash2 size={16} />
                       </button>
@@ -385,22 +412,22 @@ export function SettingsPage() {
             <Sparkles size={20} />
           </div>
           <div>
-            <h2>Tentang Nada</h2>
-            <p className="muted">Music player self-hosted untuk library pribadi.</p>
+            <h2>{t('Tentang Nada')}</h2>
+            <p className="muted">{t('Music player self-hosted untuk library pribadi.')}</p>
           </div>
         </div>
         <p className="muted">
-          Nada membaca folder musik secara langsung, menyimpan metadata di SQLite, dan tidak
-          mengubah file musikmu. Versi {APP_VERSION}.
+          {t('Nada membaca folder musik secara langsung, menyimpan metadata di SQLite, dan tidak mengubah file musikmu. Versi {version}.', { version: APP_VERSION })}
         </p>
       </section>
 
-      <Modal open={Boolean(tempPassword)} onClose={() => setTempPassword(null)} title="Password sementara">
+      <Modal open={Boolean(tempPassword)} onClose={() => setTempPassword(null)} title={t('Password sementara')}>
         {tempPassword && (
           <div className="stack">
             <p className="muted">
-              Berikan password ini ke <strong>{tempPassword.username}</strong>. User wajib
-              menggantinya saat login.
+              {t('Berikan password ini ke {username}. User wajib menggantinya saat login.', {
+                username: tempPassword.username,
+              })}
             </p>
             <code className="temp-password">{tempPassword.password}</code>
             <button
@@ -408,10 +435,10 @@ export function SettingsPage() {
               className="button button--primary"
               onClick={() => {
                 void navigator.clipboard?.writeText(tempPassword.password);
-                toast('Password disalin', 'success');
+                toast(t('Password disalin'), 'success');
               }}
             >
-              Salin password
+              {t('Salin password')}
             </button>
           </div>
         )}

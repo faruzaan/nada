@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Music2, Play, Shuffle, UserRound } from 'lucide-react';
@@ -29,7 +30,7 @@ export function ArtistPage() {
   });
 
   if (!Number.isInteger(artistId) || artistId <= 0) {
-    return <EmptyState title="Artist tidak ditemukan" />;
+    return <EmptyState title={t('Artist tidak ditemukan')} />;
   }
 
   if (query.isLoading) {
@@ -49,11 +50,11 @@ export function ArtistPage() {
     return (
       <EmptyState
         icon={<UserRound size={30} />}
-        title="Artist tidak ditemukan"
-        message={!online ? 'Artist butuh koneksi internet.' : undefined}
+        title={t('Artist tidak ditemukan')}
+        message={!online ? t('Artist butuh koneksi internet.') : undefined}
         action={
           <Link to="/library?tab=artists" className="button button--primary">
-            Kembali ke library
+            {t('Kembali ke library')}
           </Link>
         }
       />
@@ -94,11 +95,11 @@ export function ArtistPage() {
           )}
         </div>
         <div className="artist-hero__info">
-          <span className="eyebrow">Artist</span>
+          <span className="eyebrow">{t('Artist (singular)')}</span>
           <h1>{artist.name}</h1>
           <div className="artist-hero__meta">
-            <span>{artist.albumCount} album</span>
-            <span>{artist.trackCount} lagu</span>
+            <span>{t('{count} album', { count: artist.albumCount })}</span>
+            <span>{t('{count} lagu', { count: artist.trackCount })}</span>
           </div>
           <div className="artist-hero__actions">
             <PlayButton
@@ -110,7 +111,7 @@ export function ArtistPage() {
               }}
             />
             <button type="button" className="button button--soft" onClick={() => void playArtist(artist.id, true)}>
-              <Shuffle size={17} /> Acak
+              <Shuffle size={17} /> {t('Acak')}
             </button>
             <FavoriteButton type="artist" id={artist.id} isFavorite={artist.isFavorite} size={20} />
           </div>
@@ -120,7 +121,7 @@ export function ArtistPage() {
       {artist.topTracks.length > 0 && (
         <section className="section">
           <div className="section__header">
-            <h2>Populer</h2>
+            <h2>{t('Populer')}</h2>
           </div>
           <TrackList tracks={artist.topTracks} contextLabel={artist.name} showAlbum showCover />
         </section>
@@ -129,7 +130,7 @@ export function ArtistPage() {
       {artist.albums.length > 0 && (
         <section className="section">
           <div className="section__header">
-            <h2>Album</h2>
+            <h2>{t('Album')}</h2>
           </div>
           <div className="card-grid">
             {artist.albums.map((album) => (
@@ -142,7 +143,7 @@ export function ArtistPage() {
       {artist.appearsOn.length > 0 && (
         <section className="section">
           <div className="section__header">
-            <h2>Muncul di</h2>
+            <h2>{t('Muncul di')}</h2>
           </div>
           <div className="card-grid">
             {artist.appearsOn.map((album) => (
@@ -155,8 +156,8 @@ export function ArtistPage() {
       {artist.topTracks.length === 0 && artist.albums.length === 0 && (
         <EmptyState
           icon={<Music2 size={30} />}
-          title="Belum ada musik"
-          message="Artist ini belum punya track di library."
+          title={t('Belum ada musik')}
+          message={t('Artist ini belum punya track di library.')}
         />
       )}
     </div>

@@ -1,9 +1,11 @@
 import { ListMusic, Play, Trash2, X } from 'lucide-react';
 import { useCurrentTrack, usePlayer } from '../player/store';
+import { useI18n } from '../i18n';
 import { Cover } from './Cover';
 import { EmptyState } from './EmptyState';
 
 export function QueueList({ compact = false }: { compact?: boolean }) {
+  const { t } = useI18n();
   const queue = usePlayer((state) => state.queue);
   const index = usePlayer((state) => state.index);
   const contextLabel = usePlayer((state) => state.contextLabel);
@@ -16,8 +18,8 @@ export function QueueList({ compact = false }: { compact?: boolean }) {
     return (
       <EmptyState
         icon={<ListMusic size={28} />}
-        title="Antrean kosong"
-        message="Putar album atau playlist untuk mengisi antrean."
+        title={t('Antrean kosong')}
+        message={t('Putar album atau playlist untuk mengisi antrean.')}
       />
     );
   }
@@ -26,7 +28,7 @@ export function QueueList({ compact = false }: { compact?: boolean }) {
     <div className={`queue-list ${compact ? 'queue-list--compact' : ''}`}>
       <div className="queue-list__header">
         <div>
-          <div className="queue-list__label">Antrean</div>
+          <div className="queue-list__label">{t('Antrean')}</div>
           {contextLabel && (
             <div className="queue-list__context">
               {contextLabel}
@@ -35,7 +37,7 @@ export function QueueList({ compact = false }: { compact?: boolean }) {
           )}
         </div>
         <button type="button" className="button button--ghost button--small" onClick={clearQueue}>
-          Bersihkan
+          {t('Bersihkan')}
         </button>
       </div>
       <div className="queue-list__items">
@@ -71,7 +73,7 @@ export function QueueList({ compact = false }: { compact?: boolean }) {
                 type="button"
                 className="icon-button icon-button--small"
                 onClick={() => removeFromQueue(trackIndex)}
-                aria-label="Hapus dari antrean"
+                aria-label={t('Hapus dari antrean')}
               >
                 <X size={16} />
               </button>
@@ -84,10 +86,11 @@ export function QueueList({ compact = false }: { compact?: boolean }) {
 }
 
 export function QueueClearButton() {
+  const { t } = useI18n();
   const clearQueue = usePlayer((state) => state.clearQueue);
   return (
     <button type="button" className="button button--ghost button--small" onClick={clearQueue}>
-      <Trash2 size={15} /> Bersihkan
+      <Trash2 size={15} /> {t('Bersihkan')}
     </button>
   );
 }

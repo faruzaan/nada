@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -72,42 +73,42 @@ export function DownloadsPage() {
     try {
       const result = await navigator.storage.persist();
       setPersisted(result);
-      toast(result ? 'Penyimpanan dilindungi dari pembersihan otomatis' : 'Browser menolak permintaan', result ? 'success' : 'info');
+      toast(result ? t('Penyimpanan dilindungi dari pembersihan otomatis') : t('Browser menolak permintaan'), result ? 'success' : 'info');
     } catch {
-      toast('Tidak didukung browser ini', 'error');
+      toast(t('Tidak didukung browser ini'), 'error');
     }
   }
 
   async function deleteCollection(collection: OfflineCollection) {
     if (!user) return;
-    if (!window.confirm(`Hapus unduhan “${collection.name}”?`)) return;
+    if (!window.confirm(t('Hapus unduhan “{name}”?', { name: collection.name }))) return;
     await removeDownload(user.id, collection.type, collection.id);
-    toast('Unduhan dihapus', 'success');
+    toast(t('Unduhan dihapus'), 'success');
   }
 
   async function clearAll() {
     if (!user) return;
-    if (!window.confirm('Hapus semua unduhan offline? Tindakan ini tidak bisa dibatalkan.')) return;
+    if (!window.confirm(t('Hapus semua unduhan offline? Tindakan ini tidak bisa dibatalkan.'))) return;
     await clearOfflineData(user.id);
     Object.keys(jobs).forEach((key) => dismiss(key));
-    toast('Semua unduhan dihapus', 'success');
+    toast(t('Semua unduhan dihapus'), 'success');
   }
 
   return (
     <div className="page page--downloads">
       <header className="page-header">
         <div>
-          <p className="eyebrow">Offline</p>
-          <h1>Downloads</h1>
+          <p className="eyebrow">{t('Offline')}</p>
+          <h1>{t('Downloads')}</h1>
           <p className="muted">
             {online
-              ? 'Unduh album dan playlist untuk diputar tanpa internet.'
-              : 'Kamu sedang offline. Koleksi di bawah bisa diputar.'}
+              ? t('Unduh album dan playlist untuk diputar tanpa internet.')
+              : t('Kamu sedang offline. Koleksi di bawah bisa diputar.')}
           </p>
         </div>
         {(collections?.length ?? 0) > 0 && (
           <button type="button" className="button button--ghost" onClick={() => void clearAll()}>
-            <Trash2 size={16} /> Hapus semua
+            <Trash2 size={16} /> {t('Hapus semua')}
           </button>
         )}
       </header>
@@ -121,8 +122,8 @@ export function DownloadsPage() {
             <strong>{formatBytes(totalDownloaded)}</strong>
             <span className="muted">
               {estimate
-                ? `dari ${formatBytes(estimate.quota)} kuota browser`
-                : 'menghitung penyimpanan…'}
+                ? t('dari {size} kuota browser', { size: formatBytes(estimate.quota) })
+                : t('menghitung penyimpanan…')}
             </span>
           </div>
           <div className="storage-bar">
@@ -130,14 +131,17 @@ export function DownloadsPage() {
           </div>
           <div className="storage-card__meta">
             <span>
-              {collections?.length ?? 0} koleksi · {estimate ? formatBytes(estimate.usage) : '—'} dipakai
+              {t('{count} koleksi · {size} dipakai', {
+                count: collections?.length ?? 0,
+                size: estimate ? formatBytes(estimate.usage) : '—',
+              })}
             </span>
             {persisted === false && (
               <button type="button" className="text-link" onClick={() => void requestPersist()}>
-                Lindungi penyimpanan
+                {t('Lindungi penyimpanan')}
               </button>
             )}
-            {persisted && <span className="muted">Penyimpanan dilindungi</span>}
+            {persisted && <span className="muted">{t('Penyimpanan dilindungi')}</span>}
           </div>
         </div>
       </section>
@@ -145,14 +149,14 @@ export function DownloadsPage() {
       {!online && (
         <div className="offline-banner">
           <WifiOff size={18} />
-          <span>Mode offline — hanya track yang sudah diunduh yang bisa diputar.</span>
+          <span>{t('Mode offline — hanya track yang sudah diunduh yang bisa diputar.')}</span>
         </div>
       )}
 
       {activeJobs.length > 0 && (
         <section className="section">
           <div className="section__header">
-            <h2>Unduhan aktif</h2>
+            <h2>{t('Unduhan aktif')}</h2>
           </div>
           <div className="download-jobs">
             {activeJobs.map((job) => {
@@ -171,8 +175,8 @@ export function DownloadsPage() {
                         {job.status === 'downloading'
                           ? `${job.completed}/${job.total} · ${formatBytes(job.bytes)}`
                           : job.status === 'queued'
-                            ? 'Menyiapkan…'
-                            : job.error ?? 'Dibatalkan'}
+                            ? t('Menyiapkan…')
+                            : job.error ?? t('Dibatalkan')}
                       </span>
                     </div>
                     <div className="download-job__bar">
@@ -186,16 +190,16 @@ export function DownloadsPage() {
                         className="button button--soft button--small"
                         onClick={() => void start(user.id, job.type, job.id)}
                       >
-                        Coba lagi
+                        {t('Coba lagi')}
                       </button>
                     )}
                     {(job.status === 'downloading' || job.status === 'queued') && (
-                      <button type="button" className="icon-button" onClick={() => cancel(job.key)} aria-label="Batalkan">
+                      <button type="button" className="icon-button" onClick={() => cancel(job.key)} aria-label={t('Batalkan')}>
                         <X size={17} />
                       </button>
                     )}
                     {job.status !== 'downloading' && job.status !== 'queued' && (
-                      <button type="button" className="icon-button" onClick={() => dismiss(job.key)} aria-label="Tutup">
+                      <button type="button" className="icon-button" onClick={() => dismiss(job.key)} aria-label={t('Tutup')}>
                         <X size={17} />
                       </button>
                     )}
@@ -209,7 +213,7 @@ export function DownloadsPage() {
 
       <section className="section">
         <div className="section__header">
-          <h2>Koleksi offline</h2>
+          <h2>{t('Koleksi offline')}</h2>
         </div>
         {collections?.length ? (
           <div className="card-grid">
@@ -226,15 +230,15 @@ export function DownloadsPage() {
                   <OfflineCover collection={collection} />
                   <div className="media-card__title">{collection.name}</div>
                   <div className="media-card__sub">
-                    {collection.type === 'album' ? 'Album' : 'Playlist'} ·{' '}
-                    {collection.trackIds.length} lagu · {formatBytes(collection.size)}
+                    {collection.type === 'album' ? t('Album (singular)') : t('Playlist (singular)')} ·{' '}
+                    {t('{count} lagu', { count: collection.trackIds.length })} · {formatBytes(collection.size)}
                   </div>
                 </Link>
                 <button
                   type="button"
                   className="icon-button offline-collection__delete"
                   onClick={() => void deleteCollection(collection)}
-                  aria-label={`Hapus unduhan ${collection.name}`}
+                  aria-label={t('Hapus unduhan {name}', { name: collection.name })}
                 >
                   <Trash2 size={16} />
                 </button>
@@ -244,11 +248,11 @@ export function DownloadsPage() {
         ) : (
           <EmptyState
             icon={<Download size={30} />}
-            title="Belum ada koleksi offline"
-            message="Buka album atau playlist, lalu tekan tombol Unduh."
+            title={t('Belum ada koleksi offline')}
+            message={t('Buka album atau playlist, lalu tekan tombol Unduh.')}
             action={
               <Link to="/library?tab=albums" className="button button--primary">
-                Jelajahi library
+                {t('Jelajahi library')}
               </Link>
             }
           />

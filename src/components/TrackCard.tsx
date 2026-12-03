@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { Link } from 'react-router-dom';
 import type { Track } from '../../shared/types';
 import { usePlayRadio } from '../player/actions';
@@ -14,7 +15,7 @@ export function TrackCard({ track }: { track: Track }) {
   return (
     <article className="media-card track-card">
       <div className="media-card__art">
-        <Link to={`/album/${track.albumId}`} aria-label={`Buka album ${track.albumTitle}`}>
+        <Link to={`/album/${track.albumId}`} aria-label={t('Buka album {title}', { title: track.albumTitle })}>
           <Cover
             albumId={track.albumId}
             version={track.coverVersion}

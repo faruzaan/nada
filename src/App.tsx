@@ -5,6 +5,7 @@ import { RemoteModal } from './components/RemoteModal';
 import { Toaster } from './components/Toaster';
 import { PlayerController } from './player/PlayerController';
 import { RemoteProvider } from './remote/RemoteProvider';
+import { useI18n } from './i18n';
 import { AlbumPage } from './pages/AlbumPage';
 import { ArtistPage } from './pages/ArtistPage';
 import { CarPage } from './pages/CarPage';
@@ -19,9 +20,10 @@ import { SearchPage } from './pages/SearchPage';
 import { SettingsPage } from './pages/SettingsPage';
 
 export default function App() {
+  const { locale } = useI18n();
   return (
     <>
-      <Routes>
+      <Routes key={locale}>
         <Route path="/login" element={<LoginPage />} />
         <Route
           path="/car"

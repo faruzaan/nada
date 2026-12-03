@@ -1,0 +1,493 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+
+export type Locale = 'id' | 'en';
+
+const STORAGE_KEY = 'nada.lang';
+
+const EN: Record<string, string> = {
+  // Navigation / shell
+  Beranda: 'Home',
+  Cari: 'Search',
+  Koleksi: 'Library',
+  'Liked Songs': 'Liked Songs',
+  Downloads: 'Downloads',
+  'Car Mode': 'Car Mode',
+  Pengaturan: 'Settings',
+  'Album (singular)': 'Album',
+  'Artist (singular)': 'Artist',
+  'Playlist (singular)': 'Playlist',
+  Nada: 'Nada',
+  'Album (plural)': 'Albums',
+  'Artist (plural)': 'Artists',
+  'Playlist (plural)': 'Playlists',
+  'Musik kamu': 'Your music',
+  Playlist: 'Playlist',
+  'Belum ada playlist.': 'No playlists yet.',
+  'Buat playlist': 'Create playlist',
+  'Playlist baru': 'New playlist',
+  'Nama playlist': 'Playlist name',
+  'Nama playlist baru': 'New playlist name',
+  'Contoh: Perjalanan malam': 'e.g. Night drive',
+  Batal: 'Cancel',
+  Batalkan: 'Cancel',
+  'Membuat…': 'Creating…',
+  'Playlist dibuat': 'Playlist created',
+  'Gagal membuat playlist': 'Failed to create playlist',
+  Keluar: 'Log out',
+  Masuk: 'Sign in',
+  'Menu pengguna': 'User menu',
+  Kembali: 'Back',
+  Maju: 'Forward',
+  'Tutup panel': 'Close panel',
+  'Remote control': 'Remote control',
+  Offline: 'Offline',
+  'Opsi lainnya': 'More options',
+  'Tutup notifikasi': 'Close notification',
+
+  // Player
+  'Pilih lagu untuk mulai mendengarkan.': 'Select a song to start listening.',
+  'Pilih lagu untuk mulai.': 'Select a song to start.',
+  'Tambah ke playlist': 'Add to playlist',
+  'Buka album': 'Go to album',
+  'Buka artist': 'Go to artist',
+  Acak: 'Shuffle',
+  Sebelumnya: 'Previous',
+  Jeda: 'Pause',
+  Putar: 'Play',
+  Berikutnya: 'Next',
+  Ulangi: 'Repeat',
+  'Ulangi satu lagu': 'Repeat one',
+  'Ulangi semua': 'Repeat all',
+  'Posisi lagu': 'Track position',
+  Lirik: 'Lyrics',
+  Antrean: 'Queue',
+  'Antrean kosong': 'Queue is empty',
+  'Antrean ({count} lagu)': 'Queue ({count} songs)',
+  'Putar album atau playlist untuk mengisi antrean.': 'Play an album or playlist to fill the queue.',
+  Bersihkan: 'Clear',
+  'Hapus dari antrean': 'Remove from queue',
+  Bisukan: 'Mute',
+  Volume: 'Volume',
+  'Sedang diputar': 'Now playing',
+  'Now playing': 'Now playing',
+  Now: 'Now',
+  'Tutup lirik': 'Close lyrics',
+  'Pilih lagu untuk mulai mendengarkan': 'Select a song to start listening',
+
+  // Track actions
+  'Putar radio': 'Play radio',
+  'Putar berikutnya': 'Play next',
+  'Tambah ke antrean': 'Add to queue',
+  'Lihat album': 'View album',
+  'Lihat artist': 'View artist',
+  'Hapus dari playlist': 'Remove from playlist',
+  'Hapus dari favorit': 'Remove from favorites',
+  'Tambah ke favorit': 'Add to favorites',
+  Disukai: 'Liked',
+  Suka: 'Like',
+
+  // Lyrics
+  'Belum ada lagu': 'No song yet',
+  'Putar lagu untuk melihat lirik.': 'Play a song to see lyrics.',
+  'Lirik tidak tersedia': 'Lyrics unavailable',
+  'Track ini belum punya file .lrc.': 'This track has no .lrc file.',
+  'Lirik butuh koneksi': 'Lyrics need a connection',
+  'Lirik tidak diunduh untuk mode offline.': 'Lyrics are not downloaded for offline mode.',
+  'File lirik tidak bisa dibaca.': 'The lyrics file could not be read.',
+
+  // Home
+  'Mode offline': 'Offline mode',
+  'Belum ada unduhan': 'No downloads yet',
+  'Sambungkan internet dan unduh album atau playlist dari halaman Downloads.':
+    'Connect to the internet and download albums or playlists from the Downloads page.',
+  'Gagal memuat beranda': 'Failed to load home',
+  'Coba muat ulang.': 'Try reloading.',
+  'Siap mendengarkan?': 'Ready to listen?',
+  'Putar offline': 'Play offline',
+  'Kontrol besar': 'Large controls',
+  Lanjutkan: 'Resume',
+  'Baru ditambahkan': 'Recently added',
+  'Playlist kamu': 'Your playlists',
+  'Paling sering diputar': 'Most played',
+  'Temukan lagi': 'Rediscover',
+  'Album yang belum kamu sentuh belakangan ini': "Albums you haven't touched lately",
+  'Tambahkan musik ke folder library, lalu jalankan scan dari Pengaturan.':
+    'Add music to the library folder, then run a scan from Settings.',
+  'Putar semua': 'Play all',
+  'Lihat semua': 'See all',
+  'Lihat unduhan': 'View downloads',
+  'Jelajahi library': 'Explore library',
+  'Baru diputar': 'Recently played',
+  'Terakhir kamu dengarkan': 'Last played',
+  'Jelajahi genre': 'Explore genres',
+  Populer: 'Popular',
+
+  // Search
+  Semua: 'All',
+  Lagu: 'Songs',
+  Album: 'Albums',
+  Artist: 'Artists',
+  'Pencarian terakhir': 'Recent searches',
+  'Coba lagi.': 'Try again.',
+  'Tidak ada lagu yang cocok.': 'No matching songs.',
+  'Coba kata kunci lain, atau cek ejaan.': 'Try another keyword, or check the spelling.',
+  'Ketik minimal 2 karakter untuk mencari lagu.': 'Type at least 2 characters to search for songs.',
+  'Mencari…': 'Searching…',
+  'Genre belum tersedia. Jalankan enrichment metadata di Pengaturan.':
+    'Genres are not available yet. Run metadata enrichment in Settings.',
+
+  // Library
+  'Library kamu': 'Your library',
+  'Mode offline — hanya koleksi terunduh yang tampil.':
+    'Offline mode — only downloaded collections are shown.',
+  Terbaru: 'Newest',
+  Judul: 'Title',
+  Tahun: 'Year',
+  Nama: 'Name',
+  'Paling sering': 'Most played',
+  'Kamu sedang offline': 'You are offline',
+  'Buka tab Offline untuk memutar koleksi yang sudah diunduh.':
+    'Open the Offline tab to play downloaded collections.',
+  'Belum ada album': 'No albums yet',
+  'Belum ada artist': 'No artists yet',
+  'Belum ada lagu disukai': 'No liked songs yet',
+  'Tekan ikon hati pada lagu mana pun untuk menyimpannya di sini.':
+    'Tap the heart icon on any song to save it here.',
+  'Unduh album atau playlist untuk mendengarkan tanpa internet.':
+    'Download albums or playlists to listen without the internet.',
+  'Semua lagu': 'All songs',
+  'Belum ada playlist. Buat satu di bawah.': 'No playlists yet. Create one below.',
+  'Buat playlist dari sidebar.': 'Create a playlist from the sidebar.',
+
+  // Album / artist
+  'Putar album': 'Play album',
+  'Acak album': 'Shuffle album',
+  'Album tidak ditemukan': 'Album not found',
+  'Album ini belum diunduh untuk mode offline.': 'This album is not downloaded for offline mode.',
+  'Artist tidak ditemukan': 'Artist not found',
+  'Artist butuh koneksi internet.': 'Artist requires an internet connection.',
+  'Muncul di': 'Appears on',
+  'Belum ada musik': 'No music yet',
+  'Artist ini belum punya track di library.': 'This artist has no tracks in the library.',
+
+  // Playlist
+  'Geser untuk mengubah urutan': 'Drag to reorder',
+  'Cari lagu untuk ditambahkan…': 'Search for songs to add…',
+  'Sudah ada': 'Already added',
+  'Menambah…': 'Adding…',
+  Tambah: 'Add',
+  'Playlist tidak ditemukan': 'Playlist not found',
+  'Playlist ini belum diunduh.': 'This playlist is not downloaded.',
+  'Playlist diperbarui': 'Playlist updated',
+  'Gagal menyimpan playlist': 'Failed to save playlist',
+  'Gagal menghapus track': 'Failed to remove track',
+  'Playlist dihapus': 'Playlist deleted',
+  'Gagal menghapus playlist': 'Failed to delete playlist',
+  'Gagal mengubah urutan': 'Failed to reorder',
+  'Playlist otomatis': 'Smart playlist',
+  'Playlist bersama': 'Shared playlist',
+  'Hapus playlist': 'Delete playlist',
+  'Playlist masih kosong': 'Playlist is still empty',
+  'Tambahkan lagu untuk memulai.': 'Add songs to get started.',
+  'Belum ada lagu di playlist ini.': 'No songs in this playlist yet.',
+  'Edit playlist': 'Edit playlist',
+  'Bagikan ke semua user': 'Share with all users',
+  'Menyimpan…': 'Saving…',
+  Simpan: 'Save',
+  Deskripsi: 'Description',
+
+  // Liked
+  'Liked Songs butuh koneksi': 'Liked Songs needs a connection',
+  'Unduh album atau playlist untuk mendengarkan offline.':
+    'Download albums or playlists to listen offline.',
+
+  // Downloads
+  'Unduh album dan playlist untuk diputar tanpa internet.':
+    'Download albums and playlists to play without the internet.',
+  'Kamu sedang offline. Koleksi di bawah bisa diputar.':
+    'You are offline. The collections below can be played.',
+  'menghitung penyimpanan…': 'calculating storage…',
+  'Mode offline — hanya track yang sudah diunduh yang bisa diputar.':
+    'Offline mode — only downloaded tracks can be played.',
+  'Unduhan aktif': 'Active downloads',
+  'Menyiapkan…': 'Preparing…',
+  Dibatalkan: 'Cancelled',
+  'Koleksi offline': 'Offline collections',
+  'Belum ada koleksi offline': 'No offline collections yet',
+  'Buka album atau playlist, lalu tekan tombol Unduh.':
+    'Open an album or playlist, then press the Download button.',
+  'Unduhan dibatalkan': 'Download cancelled',
+  'Sudah terunduh. Kelola di halaman Downloads.': 'Already downloaded. Manage it on the Downloads page.',
+  'Butuh koneksi untuk mengunduh': 'Connection required to download',
+  Terunduh: 'Downloaded',
+  Unduh: 'Download',
+  'Coba lagi': 'Try again',
+  'Batalkan unduhan': 'Cancel download',
+  'Tersedia offline': 'Available offline',
+  'Unduh untuk diputar offline': 'Download to play offline',
+  'Penyimpanan dilindungi dari pembersihan otomatis':
+    'Storage protected from automatic cleanup',
+  'Browser menolak permintaan': 'Browser denied the request',
+  'Tidak didukung browser ini': 'Not supported by this browser',
+  'Unduhan dihapus': 'Download removed',
+  'Hapus semua unduhan offline? Tindakan ini tidak bisa dibatalkan.':
+    'Delete all offline downloads? This action cannot be undone.',
+  'Semua unduhan dihapus': 'All downloads removed',
+  'Hapus semua': 'Delete all',
+  Hapus: 'Delete',
+  'Buka Downloads': 'Open Downloads',
+
+  // Settings
+  'Akun & server': 'Account & server',
+  'Kelola profil, keamanan, dan library Nada.': 'Manage your profile, security, and Nada library.',
+  Profil: 'Profile',
+  'Informasi akun yang sedang aktif.': 'Information about the active account.',
+  Administrator: 'Administrator',
+  User: 'User',
+  'Ganti password': 'Change password',
+  'Minimal 8 karakter. Sesi lain akan keluar.': 'At least 8 characters. Other sessions will be signed out.',
+  'Password saat ini': 'Current password',
+  'Password baru': 'New password',
+  'Ulangi password baru': 'Repeat new password',
+  'Simpan password': 'Save password',
+  'Password baru minimal 8 karakter': 'New password must be at least 8 characters',
+  'Konfirmasi password tidak sama': 'Password confirmation does not match',
+  'Password diperbarui': 'Password updated',
+  'Gagal mengganti password': 'Failed to change password',
+  'Status library': 'Library status',
+  'Scan dan enrichment metadata.': 'Scan and metadata enrichment.',
+  'Butuh koneksi internet.': 'Internet connection required.',
+  'Memuat statistik…': 'Loading statistics…',
+  Database: 'Database',
+  Cover: 'Covers',
+  'Scan berjalan…': 'Scan running…',
+  'Scan library': 'Scan library',
+  'Enrichment berjalan…': 'Enrichment running…',
+  'Enrich metadata': 'Enrich metadata',
+  berjalan: 'running',
+  idle: 'idle',
+  'Gagal memuat statistik.': 'Failed to load statistics.',
+  'User (section)': 'Users',
+  'Username baru': 'New username',
+  'Password sementara': 'Temporary password',
+  'wajib ganti password': 'must change password',
+  'Tentang Nada': 'About Nada',
+  'Music player self-hosted untuk library pribadi.':
+    'Self-hosted music player for your personal library.',
+  'Versi {version}.': 'Version {version}.',
+  'Berikan password ini ke {username}. User wajib menggantinya saat login.':
+    'Give this password to {username}. The user must change it when signing in.',
+  'Salin password': 'Copy password',
+  'Password disalin': 'Password copied',
+  'Username wajib, password minimal 8 karakter':
+    'Username is required, password must be at least 8 characters',
+  'User dibuat': 'User created',
+  'Gagal membuat user': 'Failed to create user',
+  'Gagal reset password': 'Failed to reset password',
+  'User dihapus': 'User deleted',
+  'Gagal menghapus user': 'Failed to delete user',
+  Bahasa: 'Language',
+  'Bahasa tampilan': 'Display language',
+  'Pilih bahasa tampilan Nada.': "Choose Nada's display language.",
+
+  // Auth
+  'Music player pribadi': 'Personal music player',
+  'Gunakan akun Nada kamu.': 'Use your Nada account.',
+  Username: 'Username',
+  Password: 'Password',
+  'Gagal masuk': 'Failed to sign in',
+  'Akun dibuat oleh admin. Hubungi admin kalau lupa password.':
+    'Accounts are created by an admin. Contact an admin if you forgot your password.',
+  'Memuat…': 'Loading…',
+  'Memuat': 'Loading',
+
+  // Car mode
+  'Pilih sumber musik untuk mulai. Kontrol besar, aman disentuh saat berhenti.':
+    'Choose a music source to start. Large controls, safe to touch while stopped.',
+  'Layar aktif': 'Screen on',
+  'Wake lock': 'Wake lock',
+  'Mendengarkan…': 'Listening…',
+  Voice: 'Voice',
+  'Perintah suara': 'Voice command',
+  'Perintah tidak dikenal': 'Unknown command',
+  Fullscreen: 'Fullscreen',
+  'Fullscreen tidak didukung browser ini': 'Fullscreen is not supported by this browser',
+  'Tidak ada hasil': 'No results',
+  'Pencarian gagal': 'Search failed',
+  'Acak mati': 'Shuffle off',
+  'Acak aktif': 'Shuffle on',
+  'Ditambahkan ke Liked Songs': 'Added to Liked Songs',
+  'Gagal menyukai lagu': 'Failed to like song',
+  'Gagal mengubah favorit': 'Failed to change favorite',
+  'Gagal menambah ke playlist': 'Failed to add to playlist',
+  'Gagal mengirim perintah': 'Failed to send command',
+  'Perangkat tujuan sedang offline': 'The target device is offline',
+  'Belum ada perangkat lain': 'No other devices yet',
+  'Buka Nada di HP, tablet, atau browser lain dengan akun yang sama, lalu buka menu ini lagi.':
+    'Open Nada on your phone, tablet, or another browser with the same account, then open this menu again.',
+  'Volume perangkat tujuan': 'Target device volume',
+  'Posisi lagu di perangkat tujuan': 'Track position on the target device',
+  'Mobile': 'Mobile',
+  Browser: 'Browser',
+
+  // Misc
+  'Halaman tidak ditemukan': 'Page not found',
+  'Tautan ini mungkin sudah tidak ada.': 'This link may no longer exist.',
+  'Kembali ke beranda': 'Back to home',
+  'Putar playlist': 'Play playlist',
+  'Acak playlist': 'Shuffle playlist',
+  'Tutup': 'Close',
+  'Cari lagu, album, artist…': 'Search songs, albums, artists…',
+  Bersama: 'Shared',
+  'Buat & tambah': 'Create & add',
+  '{albumCount} album · {trackCount} lagu': '{albumCount} albums · {trackCount} songs',
+  'Masuk…': 'Signing in…',
+  'Gagal memutar audio. Coba lagi.': 'Failed to play audio. Try again.',
+  'Scan dimulai': 'Scan started',
+  'Enrichment dimulai': 'Enrichment started',
+  'Gagal memulai scan': 'Failed to start scan',
+  'Gagal memulai enrichment': 'Failed to start enrichment',
+  'Hapus {username}': 'Delete {username}',
+  'Reset password untuk {username}?': 'Reset password for {username}?',
+  'Hapus user {username}?': 'Delete user {username}?',
+  'Tambah user': 'Add user',
+  'Kelola akses ke Nada.': 'Manage access to Nada.',
+  'Buat user': 'Create user',
+  'Radio butuh koneksi; memutar lagu ini saja':
+    'Radio needs a connection; playing this song only',
+  'Gagal memuat radio; memutar lagu ini saja':
+    'Failed to load radio; playing this song only',
+  'Radio pintar': 'Smart radio',
+  Radio: 'Radio',
+  'Album ini belum punya track': 'This album has no tracks yet',
+  'Gagal memutar album': 'Failed to play album',
+  'Playlist ini masih kosong': 'This playlist is still empty',
+  'Gagal memutar playlist': 'Failed to play playlist',
+  'Belum ada track untuk artist ini': 'No tracks for this artist yet',
+  'Gagal memutar artist': 'Failed to play artist',
+  'Belum ada lagu yang disukai': 'No liked songs yet',
+  'Gagal memutar liked songs': 'Failed to play liked songs',
+  'Library masih kosong': 'Your library is still empty',
+  'Gagal memutar library': 'Failed to play library',
+  'Gagal menambah ke antrean': 'Failed to add to queue',
+  'Acak Liked Songs': 'Shuffle Liked Songs',
+  'Acak semua lagu': 'Shuffle all songs',
+  Autoplay: 'Autoplay',
+  'Autoplay butuh koneksi': 'Autoplay needs a connection',
+  'Autoplay pintar': 'Smart autoplay',
+  'Belum ada playlist': 'No playlists yet',
+  'Gagal memuat autoplay; antrean berhenti': 'Failed to load autoplay; queue stopped',
+  'Gagal memutar track': 'Failed to play track',
+  'Gagal menambah track': 'Failed to add track',
+  'Halo {username}, password sementara wajib diganti sebelum melanjutkan.':
+    'Hi {username}, you must change the temporary password before continuing.',
+  'Hapus playlist “{name}”?': 'Delete playlist “{name}”?',
+  'Hapus unduhan {name}': 'Delete download {name}',
+  'Hapus unduhan “{name}”?': 'Delete download “{name}”?',
+  'Hasil: {query}': 'Results: {query}',
+  'Kembali ke library': 'Back to library',
+  'Layar tetap menyala': 'Keep the screen on',
+  'Lebih dari {name}': 'More from {name}',
+  'Lindungi penyimpanan': 'Protect storage',
+  'Maju 10 detik': 'Forward 10 seconds',
+  'Memutar album {name}': 'Playing album {name}',
+  'Memutar playlist {name}': 'Playing playlist {name}',
+  'Memutar {title}': 'Playing {title}',
+  Mengontrol: 'Controlling',
+  'Mini player': 'Mini player',
+  'Mundur 10 detik': 'Back 10 seconds',
+  'Nada membaca folder musik secara langsung, menyimpan metadata di SQLite, dan tidak mengubah file musikmu. Versi {version}.':
+    'Nada reads your music folder directly, stores metadata in SQLite, and does not modify your music files. Version {version}.',
+  'Nada memutar library pribadimu di desktop, HP, dan head unit mobil. Playlist, lirik, dan unduhan offline tetap dalam kendalimu.':
+    'Nada plays your personal library on desktop, phone, and car head units. Playlists, lyrics, and offline downloads stay in your control.',
+  'Offline & PWA': 'Offline & PWA',
+  'Penyimpanan dilindungi': 'Storage protected',
+  'Perintah tidak dikenal: “{raw}”': 'Unknown command: “{raw}”',
+  'Playlist & antrean': 'Playlist & queue',
+  'Semua musikmu,': 'All your music,',
+  'Tambah lagu': 'Add songs',
+  'dari {size} kuota browser': 'of {size} browser quota',
+  'di satu tempat.': 'in one place.',
+  '{albumCount} album · {artistCount} artist · {trackCount} lagu':
+    '{albumCount} albums · {artistCount} artists · {trackCount} songs',
+  '{count} koleksi · {size} dipakai': '{count} collections · {size} used',
+  '{updated} diperbarui / {failed} gagal': '{updated} updated / {failed} failed',
+  '{count} album · {trackCount} lagu': '{count} albums · {trackCount} songs',
+  'Buka album {title}': 'Open album {title}',
+  'Buka artist {name}': 'Open artist {name}',
+  'Buka playlist {name}': 'Open playlist {name}',
+  'Ditambahkan ke {name}': 'Added to {name}',
+  'Tidak ada hasil untuk “{query}”': 'No results for “{query}”',
+  '{count} album': '{count} albums',
+  '{count} album terbaru, {likedCount} lagu disukai.':
+    '{count} recently added albums, {likedCount} liked songs.',
+  '{count} lagu': '{count} songs',
+  '{prefix} siap · {count} lagu': '{prefix} ready · {count} songs',
+  '{title} ditambahkan ke antrean': '{title} added to queue',
+};
+
+interface I18nValue {
+  locale: Locale;
+  setLocale: (locale: Locale) => void;
+  t: (text: string, vars?: Record<string, string | number>) => string;
+}
+
+const I18nContext = createContext<I18nValue | null>(null);
+
+let activeLocale: Locale = 'id';
+
+function interpolate(template: string, vars?: Record<string, string | number>) {
+  if (!vars) return template;
+  return template.replace(/\{(\w+)\}/g, (_, key) => String(vars[key] ?? `{${key}}`));
+}
+
+/** Translate a string using the currently active locale. */
+export function t(text: string, vars?: Record<string, string | number>): string {
+  const template = activeLocale === 'en' ? (EN[text] ?? text) : text;
+  return interpolate(template, vars);
+}
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [locale, setLocaleState] = useState<Locale>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved === 'id' || saved === 'en') return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return navigator.language?.toLowerCase().startsWith('id') ? 'id' : 'en';
+  });
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+
+  activeLocale = locale;
+
+  const setLocale = useCallback((next: Locale) => {
+    setLocaleState(next);
+    try {
+      localStorage.setItem(STORAGE_KEY, next);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const value = useMemo(() => ({ locale, setLocale, t }), [locale, setLocale]);
+
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}
+
+export function useI18n() {
+  const context = useContext(I18nContext);
+  if (!context) throw new Error('useI18n harus dipakai di dalam I18nProvider');
+  return context;
+}

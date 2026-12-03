@@ -3,11 +3,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ListMusic, Plus } from 'lucide-react';
 import type { PlaylistSummary } from '../../shared/types';
 import { api } from '../api';
+import { useI18n } from '../i18n';
 import { useUI } from '../ui/ui';
 import { toast } from '../ui/toast';
 import { Modal } from './Modal';
 
 export function AddToPlaylistModal() {
+  const { t } = useI18n();
   const track = useUI((state) => state.addToPlaylistTrack);
   const close = useUI((state) => state.closeAddToPlaylist);
   const queryClient = useQueryClient();
@@ -26,10 +28,10 @@ export function AddToPlaylistModal() {
       await api.post(`/api/playlists/${playlist.id}/items`, { trackIds: [track.id] });
       await queryClient.invalidateQueries({ queryKey: ['playlists'] });
       await queryClient.invalidateQueries({ queryKey: ['playlist', playlist.id] });
-      toast(`Ditambahkan ke ${playlist.name}`, 'success');
+      toast(t('Ditambahkan ke {name}', { name: playlist.name }), 'success');
       close();
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Gagal menambah ke playlist', 'error');
+      toast(error instanceof Error ? error.message : t('Gagal menambah ke playlist'), 'error');
     } finally {
       setBusy(false);
     }
@@ -44,17 +46,17 @@ export function AddToPlaylistModal() {
       await api.post(`/api/playlists/${playlist.id}/items`, { trackIds: [track.id] });
       await queryClient.invalidateQueries({ queryKey: ['playlists'] });
       setName('');
-      toast(`Ditambahkan ke ${playlist.name}`, 'success');
+      toast(t('Ditambahkan ke {name}', { name: playlist.name }), 'success');
       close();
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Gagal membuat playlist', 'error');
+      toast(error instanceof Error ? error.message : t('Gagal membuat playlist'), 'error');
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Modal open={Boolean(track)} onClose={close} title="Tambah ke playlist">
+    <Modal open={Boolean(track)} onClose={close} title={t('Tambah ke playlist')}>
       {track && (
         <div className="add-to-playlist">
           <div className="add-to-playlist__track">
@@ -76,24 +78,24 @@ export function AddToPlaylistModal() {
                   </span>
                   <span>
                     <strong>{playlist.name}</strong>
-                    <small>{playlist.trackCount} lagu</small>
+                    <small>{t('{count} lagu', { count: playlist.trackCount })}</small>
                   </span>
                   <Plus size={17} />
                 </button>
               ))
             ) : (
-              <p className="muted">Belum ada playlist. Buat satu di bawah.</p>
+              <p className="muted">{t('Belum ada playlist. Buat satu di bawah.')}</p>
             )}
           </div>
           <form className="add-to-playlist__create" onSubmit={createAndAdd}>
             <input
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Nama playlist baru"
+              placeholder={t('Nama playlist baru')}
               maxLength={120}
             />
             <button type="submit" className="button button--primary" disabled={busy || !name.trim()}>
-              Buat & tambah
+              {t('Buat & tambah')}
             </button>
           </form>
         </div>

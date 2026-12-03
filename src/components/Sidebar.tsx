@@ -15,8 +15,10 @@ import {
 import type { PlaylistSummary } from '../../shared/types';
 import { api } from '../api';
 import { useAuth } from '../auth';
+import { BrandMark } from './BrandMark';
 import { Modal } from './Modal';
 import { toast } from '../ui/toast';
+import { useI18n } from '../i18n';
 
 function navClass({ isActive }: { isActive: boolean }): string {
   return `nav-link ${isActive ? 'is-active' : ''}`;
@@ -24,6 +26,7 @@ function navClass({ isActive }: { isActive: boolean }): string {
 
 export function Sidebar() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
@@ -45,10 +48,10 @@ export function Sidebar() {
       setName('');
       setCreateOpen(false);
       await queryClient.invalidateQueries({ queryKey: ['playlists'] });
-      toast('Playlist dibuat', 'success');
+      toast(t('Playlist dibuat'), 'success');
       navigate(`/playlist/${playlist.id}`);
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Gagal membuat playlist', 'error');
+      toast(error instanceof Error ? error.message : t('Gagal membuat playlist'), 'error');
     } finally {
       setBusy(false);
     }
@@ -57,50 +60,50 @@ export function Sidebar() {
   return (
     <aside className="sidebar">
       <NavLink to="/" className="brand">
-        <span className="brand-mark">N</span>
+        <BrandMark />
         <span className="brand-name">Nada</span>
       </NavLink>
 
       <nav className="sidebar__nav">
         <NavLink to="/" end className={navClass}>
           <Home size={20} />
-          <span>Beranda</span>
+          <span>{t('Beranda')}</span>
         </NavLink>
         <NavLink to="/search" className={navClass}>
           <Search size={20} />
-          <span>Cari</span>
+          <span>{t('Cari')}</span>
         </NavLink>
         <NavLink to="/library" className={navClass}>
           <Library size={20} />
-          <span>Koleksi</span>
+          <span>{t('Koleksi')}</span>
         </NavLink>
       </nav>
 
       <div className="sidebar__section">
-        <div className="sidebar__label">Musik kamu</div>
+        <div className="sidebar__label">{t('Musik kamu')}</div>
         <NavLink to="/liked" className={navClass}>
           <Heart size={18} />
           <span>Liked Songs</span>
         </NavLink>
         <NavLink to="/downloads" className={navClass}>
           <Download size={18} />
-          <span>Downloads</span>
+          <span>{t('Downloads')}</span>
         </NavLink>
         <NavLink to="/car" className={navClass}>
           <Sparkles size={18} />
-          <span>Car Mode</span>
+          <span>{t('Car Mode')}</span>
         </NavLink>
       </div>
 
       <div className="sidebar__section sidebar__playlists">
         <div className="sidebar__label-row">
-          <span className="sidebar__label">Playlist</span>
+          <span className="sidebar__label">{t('Playlist')}</span>
           <button
             type="button"
             className="icon-button icon-button--small"
             onClick={() => setCreateOpen(true)}
-            aria-label="Buat playlist"
-            title="Buat playlist"
+            aria-label={t('Buat playlist')}
+            title={t('Buat playlist')}
           >
             <Plus size={16} />
           </button>
@@ -115,7 +118,7 @@ export function Sidebar() {
               </NavLink>
             ))
           ) : (
-            <p className="sidebar__empty">Belum ada playlist.</p>
+            <p className="sidebar__empty">{t('Belum ada playlist.')}</p>
           )}
         </div>
       </div>
@@ -123,31 +126,31 @@ export function Sidebar() {
       <div className="sidebar__footer">
         <NavLink to="/settings" className={navClass}>
           <Settings size={18} />
-          <span>Pengaturan</span>
+          <span>{t('Pengaturan')}</span>
         </NavLink>
         {user?.role === 'admin' && (
           <span className="sidebar__admin">Admin · {user.username}</span>
         )}
       </div>
 
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Playlist baru">
+      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={t('Playlist baru')}>
         <form className="stack" onSubmit={createPlaylist}>
           <label>
-            Nama playlist
+            {t('Nama playlist')}
             <input
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Contoh: Perjalanan malam"
+              placeholder={t('Contoh: Perjalanan malam')}
               autoFocus
               maxLength={120}
             />
           </label>
           <div className="row-actions">
             <button type="button" className="button button--ghost" onClick={() => setCreateOpen(false)}>
-              Batal
+              {t('Batal')}
             </button>
             <button type="submit" className="button button--primary" disabled={busy || !name.trim()}>
-              {busy ? 'Membuat…' : 'Buat playlist'}
+              {busy ? t('Membuat…') : t('Buat playlist')}
             </button>
           </div>
         </form>

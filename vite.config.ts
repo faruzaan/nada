@@ -14,7 +14,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       // Versioned filename bypasses an old Cloudflare-cached /sw.js.
       filename: `sw-${pkg.version}.js`,
-      includeAssets: ['favicon.svg', 'favicon.ico', 'icons/*.png'],
+      includeAssets: ['favicon.svg', 'favicon.ico', 'nada-n.ico', 'nada-mark.svg', 'icons/*.png'],
       manifest: {
         name: 'Nada',
         short_name: 'Nada',
@@ -27,10 +27,10 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         icons: [
-          { src: '/icons/icon-192.png?v=0.1.7', sizes: '192x192', type: 'image/png' },
-          { src: '/icons/icon-512.png?v=0.1.7', sizes: '512x512', type: 'image/png' },
+          { src: '/icons/nada-n-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icons/nada-n-512.png', sizes: '512x512', type: 'image/png' },
           {
-            src: '/icons/icon-maskable-512.png?v=0.1.7',
+            src: '/icons/nada-n-maskable-512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',

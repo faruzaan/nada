@@ -1,4 +1,5 @@
 import type { Track } from '../../shared/types';
+import { useI18n } from '../i18n';
 import { usePlayer, useCurrentTrack } from '../player/store';
 import { EmptyState } from './EmptyState';
 import { TrackRow } from './TrackRow';
@@ -19,14 +20,15 @@ export function TrackList({
   showAlbum = false,
   showCover = false,
   onRemove,
-  emptyTitle = 'Belum ada lagu',
+  emptyTitle,
   emptyMessage,
 }: TrackListProps) {
+  const { t } = useI18n();
   const playQueue = usePlayer((state) => state.playQueue);
   const current = useCurrentTrack();
 
   if (tracks.length === 0) {
-    return <EmptyState title={emptyTitle} message={emptyMessage} />;
+    return <EmptyState title={emptyTitle ?? t('Belum ada lagu')} message={emptyMessage} />;
   }
 
   return (

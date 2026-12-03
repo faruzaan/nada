@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { Track } from '../../shared/types';
 import { formatDuration } from '../lib/display';
+import { useI18n } from '../i18n';
 import { usePlayRadio } from '../player/actions';
 import { usePlayer, useCurrentTrack } from '../player/store';
 import { useUI } from '../ui/ui';
@@ -43,6 +44,7 @@ export function TrackRow({
   className = '',
 }: TrackRowProps) {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const current = useCurrentTrack();
   const isPlaying = usePlayer((state) => state.isPlaying);
   const toggle = usePlayer((state) => state.toggle);
@@ -54,23 +56,23 @@ export function TrackRow({
   const playing = active && isPlaying;
 
   const items: MenuItem[] = [
-    { label: 'Putar', icon: <Play size={16} />, onSelect: onPlay },
+    { label: t('Putar'), icon: <Play size={16} />, onSelect: onPlay },
     {
-      label: 'Putar radio',
+      label: t('Putar radio'),
       icon: <Radio size={16} />,
       onSelect: () => void playRadio(track),
     },
-    { label: 'Putar berikutnya', icon: <ListPlus size={16} />, onSelect: () => playNext(track) },
-    { label: 'Tambah ke antrean', icon: <ListMusic size={16} />, onSelect: () => addToQueue(track) },
+    { label: t('Putar berikutnya'), icon: <ListPlus size={16} />, onSelect: () => playNext(track) },
+    { label: t('Tambah ke antrean'), icon: <ListMusic size={16} />, onSelect: () => addToQueue(track) },
     {
-      label: 'Tambah ke playlist',
+      label: t('Tambah ke playlist'),
       icon: <Plus size={16} />,
       onSelect: () => openAddToPlaylist(track),
     },
     ...(track.albumId
       ? [
           {
-            label: 'Lihat album',
+            label: t('Lihat album'),
             icon: <Disc3 size={16} />,
             onSelect: () => navigate(`/album/${track.albumId}`),
           },
@@ -79,7 +81,7 @@ export function TrackRow({
     ...(track.artistId
       ? [
           {
-            label: 'Lihat artist',
+            label: t('Lihat artist'),
             icon: <UserRound size={16} />,
             onSelect: () => navigate(`/artist/${track.artistId}`),
           },
@@ -88,7 +90,7 @@ export function TrackRow({
     ...(onRemove
       ? [
           {
-            label: removeLabel,
+            label: t(removeLabel),
             icon: <Trash2 size={16} />,
             onSelect: onRemove,
             danger: true,

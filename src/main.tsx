@@ -9,6 +9,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { registerSW } from 'virtual:pwa-register';
 import App from './App';
 import { AuthProvider } from './auth';
+import { I18nProvider } from './i18n';
 import { queryClient } from './query';
 
 registerSW({
@@ -21,9 +22,11 @@ registerSW({
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={queryClient}>
     <BrowserRouter>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
+      <I18nProvider>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </I18nProvider>
     </BrowserRouter>
   </QueryClientProvider>,
 );

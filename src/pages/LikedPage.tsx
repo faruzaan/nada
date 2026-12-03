@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useQuery } from '@tanstack/react-query';
 import { Heart, Play, Shuffle } from 'lucide-react';
 import type { Track } from '../../shared/types';
@@ -31,8 +32,8 @@ export function LikedPage() {
     return (
       <EmptyState
         icon={<Heart size={30} />}
-        title="Liked Songs butuh koneksi"
-        message="Unduh album atau playlist untuk mendengarkan offline."
+        title={t('Liked Songs butuh koneksi')}
+        message={t('Unduh album atau playlist untuk mendengarkan offline.')}
       />
     );
   }
@@ -45,7 +46,7 @@ export function LikedPage() {
             <Heart size={48} fill="currentColor" />
           </div>
           <div>
-            <h1>Liked Songs</h1>
+            <h1>{t('Liked Songs')}</h1>
           </div>
         </div>
         <RowSkeleton count={10} />
@@ -76,10 +77,10 @@ export function LikedPage() {
           )}
         </div>
         <div className="liked-hero__info">
-          <span className="eyebrow">Playlist</span>
-          <h1>Liked Songs</h1>
+          <span className="eyebrow">{t('Playlist')}</span>
+          <h1>{t('Liked Songs')}</h1>
           <div className="liked-hero__meta">
-            <span>{tracks.length} lagu</span>
+            <span>{t('{count} lagu', { count: tracks.length })}</span>
             <span>{formatLongDuration(duration)}</span>
           </div>
           <div className="liked-hero__actions">
@@ -92,7 +93,7 @@ export function LikedPage() {
               }}
             />
             <button type="button" className="button button--soft" onClick={() => void playLiked(true)}>
-              <Shuffle size={17} /> Acak
+              <Shuffle size={17} /> {t('Acak')}
             </button>
             {tracks.length > 0 && (
               <button
@@ -100,7 +101,7 @@ export function LikedPage() {
                 className="button button--ghost"
                 onClick={() => usePlayer.getState().playQueue(tracks, 0, 'Liked Songs')}
               >
-                <Play size={16} /> Putar semua
+                <Play size={16} /> {t('Putar semua')}
               </button>
             )}
           </div>
@@ -110,8 +111,8 @@ export function LikedPage() {
       {tracks.length === 0 ? (
         <EmptyState
           icon={<Heart size={30} />}
-          title="Belum ada lagu disukai"
-          message="Tekan ikon hati pada lagu mana pun untuk menyimpannya di sini."
+          title={t('Belum ada lagu disukai')}
+          message={t('Tekan ikon hati pada lagu mana pun untuk menyimpannya di sini.')}
         />
       ) : (
         <TrackList tracks={tracks} contextLabel="Liked Songs" showAlbum showCover />

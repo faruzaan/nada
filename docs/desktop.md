@@ -51,8 +51,8 @@ Workflow: `.github/workflows/desktop.yml`
 2. Bump version di `src-tauri/tauri.conf.json` dan `src-tauri/Cargo.toml`.
 3. Push tag:
    ```bash
-   git tag v0.2.2
-   git push origin v0.2.2
+   git tag v0.2.3
+   git push origin v0.2.3
    ```
 4. GitHub Actions membuild NSIS + MSI, lalu upload ke draft release.
 5. Publish release setelah smoke test.

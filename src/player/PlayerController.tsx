@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { RadioResponse } from '../../shared/types';
 import { api, coverUrl, reportPlay } from '../api';
 import { useAuth } from '../auth';
+import { t } from '../i18n';
 import { resolveTrackSource } from '../offline/db';
 import { toast } from '../ui/toast';
 import { useCurrentTrack, usePlayer } from './store';
@@ -117,7 +118,7 @@ export function PlayerController() {
       })
       .catch((error) => {
         if (cancelled) return;
-        toast(error instanceof Error ? error.message : 'Gagal memutar track', 'error');
+        toast(error instanceof Error ? error.message : t('Gagal memutar track'), 'error');
         usePlayer.getState().setPlaying(false);
       });
 
@@ -247,7 +248,7 @@ export function PlayerController() {
             current.setPlaying(false);
             return;
           }
-          const prefix = radio.source === 'sonic' ? 'Autoplay pintar' : 'Autoplay';
+          const prefix = radio.source === 'sonic' ? t('Autoplay pintar') : t('Autoplay');
           current.appendToQueue(
             extra,
             radio.genre ? `${prefix} · ${radio.genre}` : prefix,
@@ -259,8 +260,8 @@ export function PlayerController() {
           usePlayer.getState().setPlaying(false);
           toast(
             navigator.onLine
-              ? 'Gagal memuat autoplay; antrean berhenti'
-              : 'Autoplay butuh koneksi',
+              ? t('Gagal memuat autoplay; antrean berhenti')
+              : t('Autoplay butuh koneksi'),
             'info',
           );
         })
@@ -271,7 +272,7 @@ export function PlayerController() {
 
     const onError = () => {
       if (!audio.src) return;
-      toast('Gagal memutar audio. Coba lagi.', 'error');
+      toast(t('Gagal memutar audio. Coba lagi.'), 'error');
       usePlayer.getState().setPlaying(false);
     };
 

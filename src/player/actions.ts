@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useCallback, useRef } from 'react';
 import type {
   AlbumDetail,
@@ -29,7 +30,7 @@ export function usePlayRadio() {
       const id = ++requestId.current;
       playQueue([track], 0, track.albumTitle);
       if (!navigator.onLine) {
-        toast('Radio butuh koneksi; memutar lagu ini saja', 'info');
+        toast(t('Radio butuh koneksi; memutar lagu ini saja'), 'info');
         return;
       }
 
@@ -45,19 +46,19 @@ export function usePlayRadio() {
           return true;
         });
         if (extras.length > 0) {
-          const prefix = radio.source === 'sonic' ? 'Radio pintar' : 'Radio';
+          const prefix = radio.source === 'sonic' ? t('Radio pintar') : t('Radio');
           appendToQueue(
             extras,
             `${prefix} · ${radio.genre ?? track.artistName}`,
           );
           toast(
-            `${prefix} siap · ${extras.length + 1} lagu`,
+            t('{prefix} siap · {count} lagu', { prefix, count: extras.length + 1 }),
             'success',
           );
         }
       } catch {
         if (requestId.current !== id) return;
-        toast('Gagal memuat radio; memutar lagu ini saja', 'info');
+        toast(t('Gagal memuat radio; memutar lagu ini saja'), 'info');
       }
     },
     [appendToQueue, playQueue],
@@ -71,13 +72,13 @@ export function usePlayAlbum() {
       try {
         const detail = await api.get<AlbumDetail>(`/api/albums/${albumId}`);
         if (detail.tracks.length === 0) {
-          toast('Album ini belum punya track', 'info');
+          toast(t('Album ini belum punya track'), 'info');
           return;
         }
         const tracks = shuffle ? shuffled(detail.tracks) : detail.tracks;
         playQueue(tracks, 0, detail.album.title);
       } catch (error) {
-        toast(error instanceof Error ? error.message : 'Gagal memutar album', 'error');
+        toast(error instanceof Error ? error.message : t('Gagal memutar album'), 'error');
       }
     },
     [playQueue],
@@ -91,13 +92,13 @@ export function usePlayPlaylist() {
       try {
         const detail = await api.get<PlaylistDetail>(`/api/playlists/${playlistId}`);
         if (detail.tracks.length === 0) {
-          toast('Playlist ini masih kosong', 'info');
+          toast(t('Playlist ini masih kosong'), 'info');
           return;
         }
         const tracks = shuffle ? shuffled(detail.tracks) : detail.tracks;
         playQueue(tracks, 0, detail.name);
       } catch (error) {
-        toast(error instanceof Error ? error.message : 'Gagal memutar playlist', 'error');
+        toast(error instanceof Error ? error.message : t('Gagal memutar playlist'), 'error');
       }
     },
     [playQueue],
@@ -112,12 +113,12 @@ export function usePlayArtist() {
         const detail = await api.get<ArtistDetail>(`/api/artists/${artistId}`);
         const tracks = detail.topTracks.length > 0 ? detail.topTracks : [];
         if (tracks.length === 0) {
-          toast('Belum ada track untuk artist ini', 'info');
+          toast(t('Belum ada track untuk artist ini'), 'info');
           return;
         }
         playQueue(shuffle ? shuffled(tracks) : tracks, 0, detail.name);
       } catch (error) {
-        toast(error instanceof Error ? error.message : 'Gagal memutar artist', 'error');
+        toast(error instanceof Error ? error.message : t('Gagal memutar artist'), 'error');
       }
     },
     [playQueue],
@@ -131,12 +132,12 @@ export function usePlayLiked() {
       try {
         const response = await api.get<{ items: Track[] }>('/api/favorites/tracks');
         if (response.items.length === 0) {
-          toast('Belum ada lagu yang disukai', 'info');
+          toast(t('Belum ada lagu yang disukai'), 'info');
           return;
         }
         playQueue(shuffle ? shuffled(response.items) : response.items, 0, 'Liked Songs');
       } catch (error) {
-        toast(error instanceof Error ? error.message : 'Gagal memutar liked songs', 'error');
+        toast(error instanceof Error ? error.message : t('Gagal memutar liked songs'), 'error');
       }
     },
     [playQueue],
@@ -159,12 +160,12 @@ export function usePlayAll() {
           items = [...items, ...second.items];
         }
         if (items.length === 0) {
-          toast('Library masih kosong', 'info');
+          toast(t('Library masih kosong'), 'info');
           return;
         }
-        playQueue(shuffle ? shuffled(items) : items, 0, 'Semua lagu');
+        playQueue(shuffle ? shuffled(items) : items, 0, t('Semua lagu'));
       } catch (error) {
-        toast(error instanceof Error ? error.message : 'Gagal memutar library', 'error');
+        toast(error instanceof Error ? error.message : t('Gagal memutar library'), 'error');
       }
     },
     [playQueue],
@@ -178,9 +179,9 @@ export function useQueueAlbum() {
       try {
         const detail = await api.get<AlbumDetail>(`/api/albums/${albumId}`);
         detail.tracks.forEach((track) => addToQueue(track));
-        toast(`${detail.album.title} ditambahkan ke antrean`, 'success');
+        toast(t('{title} ditambahkan ke antrean', { title: detail.album.title }), 'success');
       } catch (error) {
-        toast(error instanceof Error ? error.message : 'Gagal menambah ke antrean', 'error');
+        toast(error instanceof Error ? error.message : t('Gagal menambah ke antrean'), 'error');
       }
     },
     [addToQueue],
