@@ -140,10 +140,10 @@ pub fn run() {
 
             // Make sure the window is visible even if window-state restored a
             // hidden/minimized state from a previous close-to-tray session.
+            let default_icon = app.default_window_icon().cloned();
             if let Some(window) = app.get_webview_window("main") {
-                if let Ok(image) = tauri::image::Image::from_bytes(include_bytes!("../icons/icon.png"))
-                {
-                    let _ = window.set_icon(image);
+                if let Some(icon) = default_icon.clone() {
+                    let _ = window.set_icon(icon);
                 }
                 let _ = window.show();
                 let _ = window.unminimize();
@@ -163,10 +163,7 @@ pub fn run() {
                 &[&show, &play, &next, &previous, &mini, &normal, &update, &quit],
             )?;
 
-            let icon = app
-                .default_window_icon()
-                .cloned()
-                .or_else(|| tauri::image::Image::from_bytes(include_bytes!("../icons/icon.png")).ok());
+            let icon = default_icon;
 
             let mut tray = TrayIconBuilder::with_id("main-tray")
                 .menu(&menu)
