@@ -246,7 +246,7 @@ export function CarPage() {
         </div>
       </header>
 
-      <main className="car-main">
+      <main className={`car-main ${showLyrics ? 'car-main--lyrics' : ''}`}>
         {track ? (
           <>
             {showLyrics ? (

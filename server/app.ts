@@ -11,6 +11,7 @@ import { attachUser, requireAdmin, requireAuth } from './auth/middleware';
 import { createAuthRouter } from './auth/routes';
 import { createAdminRouter } from './routes/admin';
 import { createCoversRouter } from './routes/covers';
+import { createDevicesRouter } from './routes/devices';
 import { createFavoritesRouter } from './routes/favorites';
 import { createLibraryRouter } from './routes/library';
 import { createPlaybackRouter } from './routes/playback';
@@ -21,6 +22,7 @@ import { tableCount } from './db';
 import { APP_VERSION } from '../shared/version';
 import type { LibraryScanner } from './scanner/scanner';
 import type { LibraryEnricher } from './scanner/enrichment';
+import { DeviceRegistry } from './services/devices';
 
 export interface AppDependencies {
   db: Db;
@@ -32,6 +34,7 @@ export interface AppDependencies {
 
 export function createApp(deps: AppDependencies): Express {
   const { db, config, logger, scanner, enricher } = deps;
+  const devices = new DeviceRegistry(db);
   const app = express();
 
   app.set('trust proxy', 1);
@@ -120,6 +123,7 @@ export function createApp(deps: AppDependencies): Express {
   api.use(createPlaybackRouter(db, config));
   api.use(createFavoritesRouter(db));
   api.use(createPlaylistsRouter(db));
+  api.use(createDevicesRouter(devices));
   api.use('/admin', requireAdmin, createAdminRouter(db, config, scanner, enricher));
   api.use((_req, res) => {
     res.status(404).json({ error: 'not_found', message: 'Endpoint tidak ditemukan' });

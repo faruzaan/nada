@@ -1,8 +1,10 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { RequireAuth } from './auth';
 import { AppShell } from './components/AppShell';
+import { RemoteModal } from './components/RemoteModal';
 import { Toaster } from './components/Toaster';
 import { PlayerController } from './player/PlayerController';
+import { RemoteProvider } from './remote/RemoteProvider';
 import { AlbumPage } from './pages/AlbumPage';
 import { ArtistPage } from './pages/ArtistPage';
 import { CarPage } from './pages/CarPage';
@@ -50,6 +52,8 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <PlayerController />
+      <RemoteProvider />
+      <RemoteModal />
       <Toaster />
     </>
   );

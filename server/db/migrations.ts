@@ -174,7 +174,20 @@ CREATE VIRTUAL TABLE IF NOT EXISTS tracks_fts USING fts5(
 );
 `;
 
-const migrations: string[] = [schemaV1];
+const schemaV2 = `
+CREATE TABLE IF NOT EXISTS devices (
+  id TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'browser',
+  last_seen_at TEXT NOT NULL,
+  state_json TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_devices_user_seen ON devices(user_id, last_seen_at);
+`;
+
+const migrations: string[] = [schemaV1, schemaV2];
 
 export function migrate(db: Database.Database): void {
   const current = Number(db.pragma('user_version', { simple: true }) ?? 0);

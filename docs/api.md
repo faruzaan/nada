@@ -71,6 +71,20 @@ maksimal 2 lagu per album dan 3 per artist. Komposisi target: 70% sonik,
 | DELETE | `/api/playlists/:id/items/:itemId` | Hapus item |
 | PUT | `/api/playlists/:id/order` | `{itemIds: number[]}` |
 
+## Remote control
+
+| Method | Path | Keterangan |
+| :-- | :-- | :-- |
+| GET | `/api/devices` | Perangkat aktif milik user |
+| POST | `/api/devices/register` | `{deviceId, name, kind}` |
+| POST | `/api/devices/heartbeat` | `{deviceId, state?}` |
+| GET | `/api/devices/events?deviceId=` | SSE: `devices`, `state`, `command` |
+| POST | `/api/devices/:id/command` | `{type, payload?}`; `409` jika target offline |
+| DELETE | `/api/devices/:id` | Hapus perangkat |
+
+Tipe perintah: `play`, `pause`, `toggle`, `next`, `prev`, `seek`, `volume`,
+`mute`, `shuffle`, `repeat`.
+
 ## Admin
 
 Hanya role `admin`.

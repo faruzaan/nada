@@ -1,7 +1,18 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, LogOut, Settings, Sparkles, UserRound, WifiOff } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  LogOut,
+  MonitorSpeaker,
+  Settings,
+  Sparkles,
+  UserRound,
+  WifiOff,
+} from 'lucide-react';
 import { useAuth } from '../auth';
 import { useOnline } from '../lib/useOnline';
+import { useRemote } from '../remote/store';
+import { useUI } from '../ui/ui';
 import { Menu, type MenuItem } from './Menu';
 
 const TITLES: Record<string, string> = {
@@ -19,6 +30,12 @@ export function TopBar() {
   const location = useLocation();
   const { user, logout } = useAuth();
   const online = useOnline();
+  const deviceId = useRemote((state) => state.deviceId);
+  const devices = useRemote((state) => state.devices);
+  const openRemote = useUI((state) => state.openRemote);
+  const remoteCount = devices.filter(
+    (device) => device.id !== deviceId && device.isActive,
+  ).length;
   const title =
     TITLES[location.pathname] ??
     (location.pathname.startsWith('/album/')
@@ -77,6 +94,16 @@ export function TopBar() {
             <WifiOff size={14} /> Offline
           </span>
         )}
+        <button
+          type="button"
+          className="icon-button"
+          onClick={openRemote}
+          aria-label="Remote control"
+          title="Remote control"
+        >
+          <MonitorSpeaker size={19} />
+          {remoteCount > 0 && <span className="remote-count">{remoteCount}</span>}
+        </button>
         <div className="topbar__user">
           <span className="topbar__username">{user?.username}</span>
           <Menu

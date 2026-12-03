@@ -7,6 +7,9 @@ interface UIState {
   closeAddToPlaylist: () => void;
   searchOpen: boolean;
   setSearchOpen: (open: boolean) => void;
+  remoteOpen: boolean;
+  openRemote: () => void;
+  closeRemote: () => void;
 }
 
 export const useUI = create<UIState>((set) => ({
@@ -15,4 +18,7 @@ export const useUI = create<UIState>((set) => ({
   closeAddToPlaylist: () => set({ addToPlaylistTrack: null }),
   searchOpen: false,
   setSearchOpen: (open) => set({ searchOpen: open }),
+  remoteOpen: false,
+  openRemote: () => set({ remoteOpen: true }),
+  closeRemote: () => set({ remoteOpen: false }),
 }));

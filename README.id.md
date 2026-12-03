@@ -21,6 +21,7 @@ Aplikasi ini menggantikan Jellyfin untuk musik di
 - PWA installable + unduh album/playlist untuk offline.
 - Car Mode: kontrol besar, wake lock, fullscreen, voice command, dan lirik
   sinkron dengan kontrol besar.
+- Remote control: kontrol pemutaran perangkat lain yang login dengan akun sama.
 - Enrichment Deezer: nomor track, tahun, genre (via ISRC).
 - Migrasi user, playlist, play count, dan last played dari Jellyfin.
 - Cover WebP + dominant color, di-cache otomatis.

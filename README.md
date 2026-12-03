@@ -58,6 +58,7 @@ under someone else's catalogue. Nada does the opposite:
 | **Offline** | Download album/playlist, blob playback, storage manager |
 | **PWA** | Installable, app shell caching, auto update |
 | **Car Mode** | Huge controls, Media Session, wake lock, fullscreen, voice, synced lyrics |
+| **Remote control** | Control another logged-in device from the top bar |
 | **Metadata** | Deezer enrichment for track numbers, year, genre |
 | **Migration** | Import Jellyfin users, playlists, play counts, last played |
 | **Deploy** | Docker Compose, nginx, Cloudflare-ready |
@@ -199,7 +200,7 @@ npm run cli -- import-jellyfin --db /var/lib/jellyfin/data/jellyfin.db
 
 ```bash
 npm run typecheck
-npm test               # 23 Vitest tests
+npm test               # 25 Vitest tests
 npm run test:e2e       # Playwright, if configured
 npm run smoke          # live deployment smoke test
 ```

@@ -92,6 +92,42 @@ describe('library API', () => {
   });
 });
 
+describe('remote devices', () => {
+  it('registers devices, lists active devices, and rejects offline targets', async () => {
+    await fixture.agent
+      .post('/api/devices/register')
+      .send({ deviceId: 'qa-device-a', name: 'QA Browser', kind: 'browser' })
+      .expect(201);
+    await fixture.agent
+      .post('/api/devices/register')
+      .send({ deviceId: 'qa-device-b', name: 'QA Phone', kind: 'mobile' })
+      .expect(201);
+
+    const list = await fixture.agent.get('/api/devices').expect(200);
+    expect(list.body.items).toHaveLength(2);
+    expect(list.body.items.every((device: { isActive: boolean }) => device.isActive)).toBe(true);
+
+    const heartbeat = await fixture.agent
+      .post('/api/devices/heartbeat')
+      .send({ deviceId: 'qa-device-a', state: { isPlaying: false, volume: 0.7 } })
+      .expect(200);
+    expect(heartbeat.body.ok).toBe(true);
+
+    await fixture.agent
+      .post('/api/devices/qa-device-b/command')
+      .send({ type: 'play' })
+      .expect(409);
+
+    await fixture.agent.delete('/api/devices/qa-device-b').expect(200);
+    const after = await fixture.agent.get('/api/devices').expect(200);
+    expect(after.body.items).toHaveLength(1);
+  });
+
+  it('requires authentication for device listing', async () => {
+    await request(fixture.app).get('/api/devices').expect(401);
+  });
+});
+
 describe('playlists, favorites, plays', () => {
   it('creates a playlist, adds, reorders, and removes items', async () => {
     const created = await fixture.agent

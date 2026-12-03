@@ -798,6 +798,16 @@ select {
   gap: 12px;
 }
 
+.topbar__right .icon-button {
+  position: relative;
+}
+
+.topbar__right .remote-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+}
+
 .topbar__user {
   display: flex;
   align-items: center;
@@ -2207,7 +2217,8 @@ select {
 }
 
 .queue-count,
-.tab-count {
+.tab-count,
+.remote-count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3655,6 +3666,222 @@ select {
   min-height: 38px;
 }
 
+/* Remote control */
+.modal--remote {
+  width: min(100%, 520px);
+}
+
+.remote {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.remote__hint {
+  font-size: 12.5px;
+}
+
+.remote__devices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.remote-device {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: left;
+}
+
+.remote-device:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-3);
+}
+
+.remote-device.is-active {
+  border-color: rgba(34, 211, 238, 0.48);
+  background: rgba(34, 211, 238, 0.08);
+}
+
+.remote-device__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent-2);
+}
+
+.remote-device__meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.remote-device__meta strong,
+.remote-device__meta small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remote-device__meta strong {
+  font-size: 13px;
+}
+
+.remote-device__meta small {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.remote-device__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--success);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.remote-device__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.12);
+}
+
+.remote-player {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding-top: 15px;
+  border-top: 1px solid var(--border);
+}
+
+.remote-player__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.remote-player__header strong {
+  display: block;
+  font-size: 14px;
+}
+
+.remote-player__track {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.remote-player__cover {
+  width: 58px;
+  height: 58px;
+  flex: 0 0 auto;
+  border-radius: 9px;
+}
+
+.remote-player__meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.remote-player__meta strong,
+.remote-player__meta span,
+.remote-player__meta small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remote-player__meta strong {
+  font-size: 14px;
+}
+
+.remote-player__meta span {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.remote-player__meta small {
+  margin-top: 1px;
+  color: var(--faint);
+  font-size: 11px;
+}
+
+.remote-player__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.remote-player__times {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.remote-player__controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+
+.remote-player__play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text);
+  color: #0b0b0f;
+}
+
+.remote-player__play:hover {
+  transform: scale(1.04);
+}
+
+.remote-player__volume {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.remote-player__waiting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 70px;
+}
+
+.remote-player__waiting .splash-pulse {
+  width: 34px;
+  height: 3px;
+}
+
 /* Add tracks */
 .add-tracks {
   display: flex;
@@ -4246,6 +4473,148 @@ select {
 
   .now-playing__meta h1 {
     font-size: 21px;
+  }
+}
+
+/* Phone landscape: keep the car dashboard compact and fully visible. */
+@media (max-width: 980px) and (max-height: 540px) and (orientation: landscape) {
+  .car-page {
+    overflow: hidden;
+  }
+
+  .car-header {
+    min-height: 40px;
+    padding: 5px 16px;
+  }
+
+  .car-clock {
+    font-size: 14px;
+  }
+
+  .car-header__center {
+    gap: 8px;
+  }
+
+  .car-wake {
+    display: none;
+  }
+
+  .car-main {
+    grid-template-columns: minmax(130px, 28vw) minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    padding: 0 18px;
+    overflow: hidden;
+  }
+
+  .car-main--lyrics {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  }
+
+  .car-art .cover {
+    width: min(28vw, 170px);
+    border-radius: 14px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+  }
+
+  .car-info {
+    gap: 7px;
+    max-width: none;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .car-track-meta h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: clamp(19px, 3.4vw, 28px);
+    line-height: 1.08;
+  }
+
+  .car-track-meta p {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-top: 3px;
+    font-size: 10.5px;
+  }
+
+  .car-context {
+    margin-bottom: 4px;
+    font-size: 9px;
+  }
+
+  .car-progress {
+    gap: 0;
+  }
+
+  .car-times {
+    font-size: 9.5px;
+  }
+
+  .car-controls {
+    gap: 4px;
+  }
+
+  .car-button {
+    width: 42px;
+    height: 42px;
+  }
+
+  .car-button--skip {
+    width: 38px;
+    height: 38px;
+  }
+
+  .car-play {
+    width: 64px;
+    height: 64px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  }
+
+  .car-utility {
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+
+  .car-utility .car-button {
+    width: 38px;
+    height: 38px;
+  }
+
+  .car-voice {
+    min-height: 38px;
+    padding: 0 12px;
+  }
+
+  .car-voice span {
+    display: none;
+  }
+
+  .car-next {
+    display: none;
+  }
+
+  .car-lyrics {
+    width: 100%;
+    max-height: calc(100dvh - 110px);
+    padding: 10px 12px 12px;
+    border-radius: 14px;
+  }
+
+  .car-lyrics__header {
+    padding-bottom: 6px;
+  }
+
+  .car-lyrics__header strong {
+    font-size: 13px;
+  }
+
+  .car-lyrics .lyric-line {
+    padding: 5px 7px;
+    font-size: clamp(14px, 2.5vw, 18px);
+    line-height: 1.22;
   }
 }
 
