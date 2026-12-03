@@ -128,16 +128,38 @@ export function createApp(deps: AppDependencies): Express {
   api.use((_req, res) => {
     res.status(404).json({ error: 'not_found', message: 'Endpoint tidak ditemukan' });
   });
-  app.use('/api', api);
 
-  // One-time client reset: clears service workers and cached assets so a new
-  // favicon/app icon is picked up immediately after a release.
-  app.get('/reset', (_req, res) => {
-    res.setHeader('Clear-Site-Data', '"cache", "storage"');
+  // One-time client reset: clears service worker registrations and cached
+  // assets so a new favicon/app icon is picked up immediately after a release.
+  // Served outside the SPA navigation fallback so the old service worker cannot
+  // answer it from cache.
+  app.get('/api/reset-client', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    res.redirect(302, '/');
+    res.type('html').send(`<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reset Nada</title>
+<style>body{font-family:system-ui,sans-serif;background:#07070b;color:#f4f1ea;display:grid;place-items:center;min-height:100vh;margin:0}main{max-width:28rem;padding:2rem;text-align:center}small{color:#9a958c}</style>
+</head><body><main><h1>Menyegarkan Nada…</h1><p>Menghapus cache dan service worker lama.</p><small>Kalau tidak berpindah otomatis, buka <a href="/" style="color:#a78bfa">beranda</a>.</small></main>
+<script>
+(async () => {
+  try {
+    const regs = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(regs.map((reg) => reg.unregister()));
+  } catch {}
+  try {
+    const keys = await caches.keys();
+    await Promise.all(keys.map((key) => caches.delete(key)));
+  } catch {}
+  location.replace('/');
+})();
+</script></body></html>`);
   });
 
+  app.get('/reset', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.redirect(302, '/api/reset-client');
+  });
+
+  app.use('/api', api);
   const webDist = config.webDist;
   if (fs.existsSync(webDist)) {
     app.use(
