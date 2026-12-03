@@ -137,21 +137,9 @@ export function createApp(deps: AppDependencies): Express {
     res.setHeader('Cache-Control', 'no-store');
     res.type('html').send(`<!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reset Nada</title>
-<style>body{font-family:system-ui,sans-serif;background:#07070b;color:#f4f1ea;display:grid;place-items:center;min-height:100vh;margin:0}main{max-width:28rem;padding:2rem;text-align:center}small{color:#9a958c}</style>
-</head><body><main><h1>Menyegarkan Nada…</h1><p>Menghapus cache dan service worker lama.</p><small>Kalau tidak berpindah otomatis, buka <a href="/" style="color:#a78bfa">beranda</a>.</small></main>
-<script>
-(async () => {
-  try {
-    const regs = await navigator.serviceWorker.getRegistrations();
-    await Promise.all(regs.map((reg) => reg.unregister()));
-  } catch {}
-  try {
-    const keys = await caches.keys();
-    await Promise.all(keys.map((key) => caches.delete(key)));
-  } catch {}
-  location.replace('/');
-})();
-</script></body></html>`);
+<style>body{font-family:system-ui,sans-serif;background:#07070b;color:#f4f1ea;display:grid;place-items:center;min-height:100vh;margin:0}main{max-width:28rem;padding:2rem;text-align:center}small{color:#9a958c}a{color:#a78bfa}</style>
+</head><body><main><h1>Menyegarkan Nada…</h1><p>Menghapus cache dan service worker lama.</p><small>Kalau tidak berpindah otomatis, buka <a href="/">beranda</a>.</small></main>
+<script src="/reset-client.js"></script></body></html>`);
   });
 
   app.get('/reset', (_req, res) => {
@@ -180,6 +168,7 @@ export function createApp(deps: AppDependencies): Express {
             base.startsWith('nada-n') ||
             base.startsWith('nada-mark') ||
             base.startsWith('apple-touch-icon') ||
+            base === 'reset-client.js' ||
             base === 'sw.js' ||
             /^sw-[^/]+\.js$/.test(base) ||
             base.startsWith('workbox-')
