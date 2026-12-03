@@ -21,6 +21,9 @@ const envSchema = z.object({
   SCAN_ON_START: booleanValue.default(true),
   WATCH_LIBRARY: booleanValue.default(true),
   ENRICHMENT_ENABLED: booleanValue.default(true),
+  AUDIOMUSE_ENABLED: booleanValue.default(true),
+  AUDIOMUSE_URL: z.string().default(''),
+  AUDIOMUSE_API_TOKEN: z.string().default(''),
   LOG_LEVEL: z.string().default('info'),
 });
 
@@ -36,6 +39,9 @@ export interface AppConfig {
   scanOnStart: boolean;
   watchLibrary: boolean;
   enrichmentEnabled: boolean;
+  audiomuseEnabled: boolean;
+  audiomuseUrl: string;
+  audiomuseApiToken: string;
   logLevel: string;
   rootDir: string;
   webDist: string;
@@ -75,6 +81,9 @@ export function loadConfig(overrides: Partial<Record<string, unknown>> = {}): Ap
     scanOnStart: parsed.SCAN_ON_START,
     watchLibrary: parsed.WATCH_LIBRARY,
     enrichmentEnabled: parsed.ENRICHMENT_ENABLED,
+    audiomuseEnabled: parsed.AUDIOMUSE_ENABLED,
+    audiomuseUrl: parsed.AUDIOMUSE_URL.replace(/\/$/, ''),
+    audiomuseApiToken: parsed.AUDIOMUSE_API_TOKEN,
     logLevel: parsed.LOG_LEVEL,
     rootDir,
     webDist: path.join(rootDir, 'dist/web'),

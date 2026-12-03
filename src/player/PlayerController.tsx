@@ -247,11 +247,12 @@ export function PlayerController() {
             current.setPlaying(false);
             return;
           }
+          const prefix = radio.source === 'sonic' ? 'Autoplay pintar' : 'Autoplay';
           current.appendToQueue(
             extra,
-            radio.genre ? `Autoplay · ${radio.genre}` : 'Autoplay',
+            radio.genre ? `${prefix} · ${radio.genre}` : prefix,
           );
-          toast(`Autoplay menambahkan ${extra.length} lagu`, 'info');
+          toast(`${prefix} menambahkan ${extra.length} lagu`, 'info');
           usePlayer.getState().next(true);
         })
         .catch(() => {

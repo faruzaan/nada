@@ -101,6 +101,7 @@ export interface HomeData {
 export interface RadioResponse {
   seed: Track;
   genre: string | null;
+  source: 'sonic' | 'metadata';
   items: Track[];
 }
 

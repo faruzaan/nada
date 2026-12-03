@@ -31,6 +31,21 @@
   `sysctl fs.inotify.max_user_watches`.
 - Kalau file baru tidak muncul, jalankan `npm run scan` atau tombol Scan library.
 
+## Radio terasa acak / tidak memakai AudioMuse
+
+- Cek `AUDIOMUSE_URL` dan `AUDIOMUSE_API_TOKEN` di `.env`.
+- Di Docker, host gateway biasanya `http://host.docker.internal:8005`; jangan
+  pakai `127.0.0.1` karena itu menunjuk ke container Nada sendiri.
+- Uji token:
+  ```bash
+  curl -s -H "Authorization: Bearer $AUDIOMUSE_API_TOKEN" \
+    "http://127.0.0.1:8005/api/similar_tracks?title=Stressed%20Out&artist=Twenty%20One%20Pilots&n=3"
+  ```
+- Respons radio punya `"source": "sonic"` bila AudioMuse dipakai, atau
+  `"metadata"` saat fallback.
+- Kalau AudioMuse mati, radio tetap berjalan dengan genre/artist/tahun; set
+  `AUDIOMUSE_ENABLED=false` untuk memaksa fallback.
+
 ## Enrichment gagal
 
 - Deezer rate limit / offline: job akan menandai error dan dicoba lagi pada scan

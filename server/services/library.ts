@@ -13,6 +13,9 @@ import type {
   Track,
 } from '../../shared/types';
 import { naturalCompare, normalizeForMatch } from '../lib/text';
+import type { AppConfig } from '../config';
+import { fetchAudioMuseNeighbors, type AudioMuseNeighbor } from './audioMuse';
+import { buildRadioQueue, splitGenres, type RadioCandidate } from './radio';
 
 type Row = Record<string, unknown>;
 
@@ -250,69 +253,92 @@ export function getTracksByIds(db: Db, userId: number, ids: number[]): Track[] {
   return ids.map((id) => byId.get(id)).filter((track): track is Track => Boolean(track));
 }
 
-function splitGenres(value: string | null | undefined): string[] {
-  if (!value) return [];
-  return [...new Set(value.split(',').map((item) => item.trim()).filter(Boolean))];
-}
-
 /**
- * Build a radio queue for a single track: the seed first, then tracks from the
- * same genre (randomised), then random discovery from the rest of the library.
+ * Build a radio queue for a single track. AudioMuse provides sonic neighbours;
+ * metadata scoring fills gaps and acts as a fallback when AudioMuse is down.
  */
-export function getRadio(
+export async function getRadio(
   db: Db,
   userId: number,
   trackId: number,
   limit = 30,
-): RadioResponse | null {
+  config?: AppConfig,
+): Promise<RadioResponse | null> {
   const seed = getTrack(db, userId, trackId);
   if (!seed) return null;
 
-  const album = db
-    .prepare('SELECT genre FROM albums WHERE id = ?')
-    .get(seed.albumId) as { genre: string | null } | undefined;
-  const terms = splitGenres(album?.genre);
-  const genre = terms[0] ?? null;
-  const ids: number[] = [seed.id];
-  const seen = new Set<number>(ids);
-  const target = Math.max(1, Math.min(limit, 50));
+  const rows = db
+    .prepare(
+      `SELECT t.id, t.title, t.artist_name AS artistName, t.album_id AS albumId,
+         al.title AS albumTitle, al.album_artist_name AS albumArtist,
+         al.genre, al.year,
+         COALESCE(ts.play_count, 0) AS playCount,
+         EXISTS (
+           SELECT 1 FROM favorites f
+           WHERE f.user_id = ? AND f.item_type = 'track' AND f.item_id = t.id
+         ) AS isFavorite
+       FROM tracks t
+       JOIN albums al ON al.id = t.album_id
+       LEFT JOIN track_stats ts ON ts.track_id = t.id AND ts.user_id = ?`,
+    )
+    .all(userId, userId) as {
+    id: number;
+    title: string;
+    artistName: string;
+    albumId: number;
+    albumTitle: string;
+    albumArtist: string;
+    genre: string | null;
+    year: number | null;
+    playCount: number;
+    isFavorite: number;
+  }[];
 
-  const addRows = (rows: { id: number }[]): void => {
-    for (const row of rows) {
-      if (ids.length >= target) return;
-      if (seen.has(row.id)) continue;
-      seen.add(row.id);
-      ids.push(row.id);
+  const candidates: RadioCandidate[] = rows.map((row) => ({
+    id: num(row.id),
+    title: str(row.title),
+    artistName: str(row.artistName),
+    albumId: num(row.albumId),
+    albumTitle: str(row.albumTitle),
+    albumArtist: str(row.albumArtist),
+    genre: nullableStr(row.genre),
+    year: nullableNum(row.year),
+    playCount: num(row.playCount),
+    isFavorite: bool(row.isFavorite),
+  }));
+  const seedCandidate = candidates.find((candidate) => candidate.id === trackId);
+  if (!seedCandidate) return null;
+
+  let neighbors: AudioMuseNeighbor[] = [];
+  if (config) {
+    try {
+      neighbors = await fetchAudioMuseNeighbors(config, seed);
+    } catch {
+      neighbors = [];
     }
-  };
-
-  if (terms.length > 0) {
-    const clauses = terms.map(() => 'al.genre LIKE ?').join(' OR ');
-    const genreLimit = Math.max(1, Math.ceil(target * 0.7));
-    const rows = db
-      .prepare(
-        `SELECT t.id FROM tracks t
-         JOIN albums al ON al.id = t.album_id
-         WHERE t.id != ? AND (${clauses})
-         ORDER BY RANDOM() LIMIT ?`,
-      )
-      .all(trackId, ...terms.map((term) => `%${term}%`), genreLimit) as { id: number }[];
-    addRows(rows);
   }
 
-  if (ids.length < target) {
-    const rows = db
-      .prepare(
-        `SELECT id FROM tracks WHERE id != ? ORDER BY RANDOM() LIMIT ?`,
-      )
-      .all(trackId, (target - ids.length) * 3) as { id: number }[];
-    addRows(rows);
-  }
+  const selection = buildRadioQueue({
+    seed: seedCandidate,
+    candidates,
+    neighbors,
+    currentQueueIds: [],
+    limit,
+  });
 
   return {
     seed,
-    genre,
-    items: getTracksByIds(db, userId, ids),
+    genre:
+      (seedCandidate.genre ?? '')
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean)[0] ?? null,
+    source: selection.source,
+    items: getTracksByIds(
+      db,
+      userId,
+      selection.items.map((candidate) => candidate.id),
+    ),
   };
 }
 

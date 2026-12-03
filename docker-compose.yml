@@ -16,6 +16,9 @@ services:
       MUSIC_DIR: /music
       DATA_DIR: /data
       TZ: Asia/Jakarta
+      AUDIOMUSE_URL: http://host.docker.internal:8005
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     healthcheck:
       test:
         [

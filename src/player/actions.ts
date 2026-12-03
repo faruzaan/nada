@@ -45,11 +45,15 @@ export function usePlayRadio() {
           return true;
         });
         if (extras.length > 0) {
+          const prefix = radio.source === 'sonic' ? 'Radio pintar' : 'Radio';
           appendToQueue(
             extras,
-            radio.genre ? `Radio · ${radio.genre}` : `Radio · ${track.artistName}`,
+            `${prefix} · ${radio.genre ?? track.artistName}`,
           );
-          toast(`Radio siap · ${extras.length + 1} lagu`, 'success');
+          toast(
+            `${prefix} siap · ${extras.length + 1} lagu`,
+            'success',
+          );
         }
       } catch {
         if (requestId.current !== id) return;

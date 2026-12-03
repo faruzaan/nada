@@ -27,7 +27,12 @@ export function QueueList({ compact = false }: { compact?: boolean }) {
       <div className="queue-list__header">
         <div>
           <div className="queue-list__label">Antrean</div>
-          {contextLabel && <div className="queue-list__context">{contextLabel}</div>}
+          {contextLabel && (
+            <div className="queue-list__context">
+              {contextLabel}
+              {contextLabel.includes('pintar') && <span className="sonic-badge">Sonic</span>}
+            </div>
+          )}
         </div>
         <button type="button" className="button button--ghost button--small" onClick={clearQueue}>
           Bersihkan

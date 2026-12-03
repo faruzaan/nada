@@ -65,6 +65,10 @@ flowchart TB
    offline, player memakai blob URL; app shell dilayani service worker.
 7. **Car Mode** — route `/car` memakai kontrol besar, wake lock, fullscreen, dan
    Web Speech API (fallback tombol bila tidak didukung).
+8. **Radio pintar** — `GET /api/tracks/:id/radio` mengambil tetangga sonik dari
+   AudioMuse, mencocokkannya ke library lewat judul/album/artist, lalu menyusun
+   70% sonik + 20% genre/artist + 10% discovery dengan batas 2 lagu/album dan
+   3 lagu/artist. Bila AudioMuse gagal, skoring metadata dipakai otomatis.
 
 ## Penyimpanan
 

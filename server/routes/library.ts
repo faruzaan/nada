@@ -17,7 +17,7 @@ import {
   search,
 } from '../services/library';
 
-export function createLibraryRouter(db: Db, _config: AppConfig): Router {
+export function createLibraryRouter(db: Db, config: AppConfig): Router {
   const router = Router();
 
   router.get(
@@ -92,7 +92,13 @@ export function createLibraryRouter(db: Db, _config: AppConfig): Router {
     '/tracks/:id/radio',
     asyncHandler(async (req, res) => {
       const trackId = parseId(req.params.id, 'track id');
-      const radio = getRadio(db, req.user!.id, trackId, parseLimit(req.query.limit, 30, 50));
+      const radio = await getRadio(
+        db,
+        req.user!.id,
+        trackId,
+        parseLimit(req.query.limit, 30, 50),
+        config,
+      );
       if (!radio) notFound('Track tidak ditemukan');
       res.json(radio);
     }),
@@ -108,7 +114,7 @@ export function createLibraryRouter(db: Db, _config: AppConfig): Router {
         | { lyrics_path: string | null }
         | undefined;
       if (!row?.lyrics_path) notFound('Lirik tidak tersedia');
-      const lyrics = await readLrcFile(path.resolve(_config.musicDir, row.lyrics_path));
+      const lyrics = await readLrcFile(path.resolve(config.musicDir, row.lyrics_path));
       if (!lyrics) notFound('Lirik tidak tersedia');
       res.json(lyrics);
     }),

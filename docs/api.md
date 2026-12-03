@@ -48,12 +48,15 @@ Respons radio:
 {
   "seed": { "id": 1, "title": "..." },
   "genre": "Pop",
+  "source": "sonic",
   "items": [{ "id": 1, "title": "..." }, { "id": 2, "title": "..." }]
 }
 ```
 
-`items` selalu dimulai dengan seed, tanpa duplikat, diprioritaskan dari genre
-yang sama lalu track acak dari seluruh library.
+`source` bernilai `sonic` bila kandidat berasal dari AudioMuse, atau `metadata`
+saat memakai fallback. `items` selalu dimulai dengan seed, tanpa duplikat,
+maksimal 2 lagu per album dan 3 per artist. Komposisi target: 70% sonik,
+20% genre/artist, 10% discovery.
 
 ## Playlist
 

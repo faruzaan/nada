@@ -76,6 +76,7 @@ describe('library API', () => {
       .expect(200);
     expect(radio.body.seed.id).toBe(seed.id);
     expect(radio.body.genre).toBe('Pop');
+    expect(radio.body.source).toBe('metadata');
     expect(radio.body.items[0].id).toBe(seed.id);
     expect(radio.body.items.length).toBeGreaterThan(1);
     const ids = radio.body.items.map((track: { id: number }) => track.id);
