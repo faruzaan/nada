@@ -14,6 +14,8 @@ export interface DeviceState extends Record<string, unknown> {
   shuffle?: boolean;
   repeat?: string;
   contextLabel?: string | null;
+  queue?: unknown[];
+  index?: number;
 }
 
 export interface DeviceSummary {
@@ -22,6 +24,7 @@ export interface DeviceSummary {
   kind: DeviceKind;
   lastSeenAt: string;
   isActive: boolean;
+  state?: DeviceState | null;
 }
 
 interface DeviceRow {
@@ -29,6 +32,7 @@ interface DeviceRow {
   name: string;
   kind: string;
   last_seen_at: string;
+  state_json: string | null;
 }
 
 const ONLINE_WINDOW_MS = 60_000;
@@ -36,6 +40,15 @@ const ONLINE_WINDOW_MS = 60_000;
 function toKind(value: string): DeviceKind {
   if (value === 'mobile' || value === 'car' || value === 'browser') return value;
   return 'unknown';
+}
+
+function parseState(value: string | null): DeviceState | null {
+  if (!value) return null;
+  try {
+    return JSON.parse(value) as DeviceState;
+  } catch {
+    return null;
+  }
 }
 
 export class DeviceRegistry {
@@ -85,7 +98,7 @@ export class DeviceRegistry {
     return true;
   }
 
-  list(userId: number): DeviceSummary[] {
+  list(userId: number, includeState = false): DeviceSummary[] {
     const cutoff = new Date(Date.now() - ONLINE_WINDOW_MS).toISOString();
     this.db
       .prepare(
@@ -94,7 +107,7 @@ export class DeviceRegistry {
       .run(userId);
     const rows = this.db
       .prepare(
-        `SELECT id, name, kind, last_seen_at FROM devices
+        `SELECT id, name, kind, last_seen_at, state_json FROM devices
          WHERE user_id = ? ORDER BY last_seen_at DESC`,
       )
       .all(userId) as DeviceRow[];
@@ -104,7 +117,16 @@ export class DeviceRegistry {
       kind: toKind(row.kind),
       lastSeenAt: row.last_seen_at,
       isActive: row.last_seen_at >= cutoff,
+      ...(includeState ? { state: parseState(row.state_json) } : {}),
     }));
+  }
+
+  getState(userId: number, deviceId: string): DeviceState | null {
+    const row = this.db
+      .prepare('SELECT state_json FROM devices WHERE id = ? AND user_id = ?')
+      .get(deviceId, userId) as { state_json: string | null } | undefined;
+    if (!row) return null;
+    return parseState(row.state_json);
   }
 
   remove(userId: number, deviceId: string): void {
@@ -119,7 +141,7 @@ export class DeviceRegistry {
     subscribers.add(res);
     byDevice.set(deviceId, subscribers);
     this.streams.set(userId, byDevice);
-    this.send(res, 'devices', { items: this.list(userId) });
+    this.send(res, 'devices', { items: this.list(userId, true) });
     return () => {
       const current = this.streams.get(userId);
       const set = current?.get(deviceId);

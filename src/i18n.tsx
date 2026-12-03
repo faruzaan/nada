@@ -297,6 +297,22 @@ const EN: Record<string, string> = {
   Bahasa: 'Language',
   'Bahasa tampilan': 'Display language',
   'Pilih bahasa tampilan Nada.': "Choose Nada's display language.",
+  'Pilih perangkat untuk memindahkan playback. Kontrol berjalan dari perangkat ini.':
+    'Choose a device to move playback to. Controls run from this device.',
+  'Perangkat ini': 'This device',
+  Aktif: 'Active',
+  Putuskan: 'Disconnect',
+  'Pindah ke sini': 'Move here',
+  Online: 'Online',
+  Terhubung: 'Connected',
+  'Putar di sini': 'Play here',
+  'Playback dipindahkan ke {name}': 'Playback moved to {name}',
+  'Playback dipindahkan ke perangkat ini': 'Playback moved to this device',
+  'Semua perangkat lain sedang offline. Buka Nada di perangkat itu untuk menyambungkan.':
+    'All other devices are offline. Open Nada on that device to connect it.',
+  'Menunggu status dari {name}…': 'Waiting for status from {name}…',
+  'Mengontrol {name}': 'Controlling {name}',
+  'Memutar di {name}': 'Playing on {name}',
 
   // Auth
   'Music player pribadi': 'Personal music player',

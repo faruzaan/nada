@@ -14,9 +14,12 @@ import {
   VolumeX,
 } from 'lucide-react';
 import type { CSSProperties } from 'react';
+import { useRef } from 'react';
 import { formatDuration } from '../lib/display';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
+import { useRemote } from '../remote/store';
+import { sendRemoteCommand, type RemoteCommandType } from '../remote/commands';
 import { useOfflineCover } from '../offline/useOfflineCover';
 import { useCurrentTrack, usePlayer } from '../player/store';
 import { Cover } from './Cover';
@@ -57,27 +60,89 @@ export function PlayerBar() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { t } = useI18n();
-  const track = useCurrentTrack();
+  const { devices, targetId, targetState } = useRemote();
+  const targetName = devices.find((device) => device.id === targetId)?.name ?? null;
+  const localTrack = useCurrentTrack();
+  const track = targetId ? targetState?.track ?? null : localTrack;
   const offlineCover = useOfflineCover(user?.id, track?.albumId);
-  const isPlaying = usePlayer((state) => state.isPlaying);
-  const currentTime = usePlayer((state) => state.currentTime);
-  const duration = usePlayer((state) => state.duration);
-  const volume = usePlayer((state) => state.volume);
-  const muted = usePlayer((state) => state.muted);
-  const shuffle = usePlayer((state) => state.shuffle);
-  const repeat = usePlayer((state) => state.repeat);
+  const localIsPlaying = usePlayer((state) => state.isPlaying);
+  const localCurrentTime = usePlayer((state) => state.currentTime);
+  const localDuration = usePlayer((state) => state.duration);
+  const localVolume = usePlayer((state) => state.volume);
+  const localMuted = usePlayer((state) => state.muted);
+  const localShuffle = usePlayer((state) => state.shuffle);
+  const localRepeat = usePlayer((state) => state.repeat);
   const rightPanel = usePlayer((state) => state.rightPanel);
-  const queueLength = usePlayer((state) => state.queue.length);
-  const toggle = usePlayer((state) => state.toggle);
-  const next = usePlayer((state) => state.next);
-  const prev = usePlayer((state) => state.prev);
-  const seek = usePlayer((state) => state.seek);
-  const setVolume = usePlayer((state) => state.setVolume);
-  const toggleMute = usePlayer((state) => state.toggleMute);
-  const toggleShuffle = usePlayer((state) => state.toggleShuffle);
-  const cycleRepeat = usePlayer((state) => state.cycleRepeat);
+  const localQueueLength = usePlayer((state) => state.queue.length);
+  const localToggle = usePlayer((state) => state.toggle);
+  const localNext = usePlayer((state) => state.next);
+  const localPrev = usePlayer((state) => state.prev);
+  const localSeek = usePlayer((state) => state.seek);
+  const localSetVolume = usePlayer((state) => state.setVolume);
+  const localToggleMute = usePlayer((state) => state.toggleMute);
+  const localToggleShuffle = usePlayer((state) => state.toggleShuffle);
+  const localCycleRepeat = usePlayer((state) => state.cycleRepeat);
   const setRightPanel = usePlayer((state) => state.setRightPanel);
   const openAddToPlaylist = useUI((state) => state.openAddToPlaylist);
+  const seekTimer = useRef<number | null>(null);
+
+  const isPlaying = targetId ? Boolean(targetState?.isPlaying) : localIsPlaying;
+  const currentTime = targetId ? targetState?.currentTime ?? 0 : localCurrentTime;
+  const duration = targetId ? targetState?.duration || track?.durationMs || 0 : localDuration;
+  const volume = targetId ? targetState?.volume ?? 0.85 : localVolume;
+  const muted = targetId ? Boolean(targetState?.muted) : localMuted;
+  const shuffle = targetId ? Boolean(targetState?.shuffle) : localShuffle;
+  const repeat = targetId ? targetState?.repeat ?? 'off' : localRepeat;
+  const queueLength = targetId ? targetState?.queue?.length ?? 0 : localQueueLength;
+
+  function command(type: RemoteCommandType, payload?: unknown) {
+    if (!targetId) return;
+    void sendRemoteCommand(targetId, type, payload).catch(() => undefined);
+  }
+
+  function toggle() {
+    if (targetId) command('toggle');
+    else localToggle();
+  }
+
+  function next() {
+    if (targetId) command('next');
+    else localNext();
+  }
+
+  function prev() {
+    if (targetId) command('prev');
+    else localPrev();
+  }
+
+  function seek(ms: number) {
+    if (!targetId) {
+      localSeek(ms);
+      return;
+    }
+    if (seekTimer.current) window.clearTimeout(seekTimer.current);
+    seekTimer.current = window.setTimeout(() => command('seek', { positionMs: ms }), 150);
+  }
+
+  function setVolume(value: number) {
+    if (targetId) command('volume', { volume: value });
+    else localSetVolume(value);
+  }
+
+  function toggleMute() {
+    if (targetId) command('mute');
+    else localToggleMute();
+  }
+
+  function toggleShuffle() {
+    if (targetId) command('shuffle');
+    else localToggleShuffle();
+  }
+
+  function cycleRepeat() {
+    if (targetId) command('repeat');
+    else localCycleRepeat();
+  }
 
   if (!track) {
     return (
@@ -112,6 +177,9 @@ export function PlayerBar() {
             </Link>
           ) : (
             <span className="player-bar__artist">{track.artistName}</span>
+          )}
+          {targetName && (
+            <span className="player-bar__remote">{t('Memutar di {name}', { name: targetName })}</span>
           )}
         </div>
         <FavoriteButton type="track" id={track.id} isFavorite={track.isFavorite} />
@@ -218,17 +286,32 @@ export function PlayerBar() {
 export function MiniPlayer() {
   const { user } = useAuth();
   const { t } = useI18n();
-  const track = useCurrentTrack();
+  const { targetId, targetState } = useRemote();
+  const localTrack = useCurrentTrack();
+  const track = targetId ? targetState?.track ?? null : localTrack;
   const offlineCover = useOfflineCover(user?.id, track?.albumId);
-  const isPlaying = usePlayer((state) => state.isPlaying);
-  const currentTime = usePlayer((state) => state.currentTime);
-  const duration = usePlayer((state) => state.duration);
-  const toggle = usePlayer((state) => state.toggle);
-  const next = usePlayer((state) => state.next);
+  const localIsPlaying = usePlayer((state) => state.isPlaying);
+  const localCurrentTime = usePlayer((state) => state.currentTime);
+  const localDuration = usePlayer((state) => state.duration);
+  const localToggle = usePlayer((state) => state.toggle);
+  const localNext = usePlayer((state) => state.next);
   const openNowPlaying = usePlayer((state) => state.openNowPlaying);
+  const isPlaying = targetId ? Boolean(targetState?.isPlaying) : localIsPlaying;
+  const currentTime = targetId ? targetState?.currentTime ?? 0 : localCurrentTime;
+  const duration = targetId ? targetState?.duration || track?.durationMs || 0 : localDuration;
 
   if (!track) return null;
   const percent = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+
+  function toggle() {
+    if (targetId) void sendRemoteCommand(targetId, 'toggle').catch(() => undefined);
+    else localToggle();
+  }
+
+  function next() {
+    if (targetId) void sendRemoteCommand(targetId, 'next').catch(() => undefined);
+    else localNext();
+  }
 
   return (
     <div className="mini-player" onClick={openNowPlaying} role="button" tabIndex={0}>

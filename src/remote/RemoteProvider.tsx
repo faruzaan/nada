@@ -1,13 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { ApiError, api } from '../api';
 import { useAuth } from '../auth';
+import { t } from '../i18n';
 import { toast } from '../ui/toast';
 import { useCurrentTrack, usePlayer } from '../player/store';
-import { useRemote, type RemoteDevice } from './store';
+import { useRemote, type RemoteDevice, type RemotePlayerState } from './store';
+import { applyRemoteSession, sessionFromTargetState } from './session';
+import type { RemoteCommandType } from './commands';
 
 interface CommandPayload {
   targetDeviceId: string;
-  type: 'play' | 'pause' | 'toggle' | 'next' | 'prev' | 'seek' | 'volume' | 'mute' | 'shuffle' | 'repeat';
+  type: RemoteCommandType;
   payload?: unknown;
 }
 
@@ -24,13 +27,17 @@ function snapshot() {
     shuffle: state.shuffle,
     repeat: state.repeat,
     contextLabel: state.contextLabel,
+    queue: state.queue.slice(0, 500),
+    index: state.index,
     updatedAt: new Date().toISOString(),
   };
 }
 
 function applyCommand(command: CommandPayload): void {
   const player = usePlayer.getState();
-  const payload = command.payload as { positionMs?: number; volume?: number } | undefined;
+  const payload = command.payload as
+    | { positionMs?: number; volume?: number; index?: number; queue?: unknown[] }
+    | undefined;
   switch (command.type) {
     case 'play':
       player.setPlaying(true);
@@ -66,6 +73,22 @@ function applyCommand(command: CommandPayload): void {
     case 'repeat':
       player.cycleRepeat();
       break;
+    case 'transfer': {
+      const session = sessionFromTargetState(
+        command.payload as (RemotePlayerState & { positionMs?: number }) | null,
+      );
+      if (session) applyRemoteSession(session);
+      break;
+    }
+    case 'jump':
+      if (typeof payload?.index === 'number') player.jumpTo(payload.index);
+      break;
+    case 'remove':
+      if (typeof payload?.index === 'number') player.removeFromQueue(payload.index);
+      break;
+    case 'clearQueue':
+      player.clearQueue();
+      break;
   }
 }
 
@@ -74,6 +97,8 @@ export function RemoteProvider() {
   const { deviceId, deviceName, deviceKind, targetId } = useRemote();
   const track = useCurrentTrack();
   const isPlaying = usePlayer((state) => state.isPlaying);
+  const queue = usePlayer((state) => state.queue);
+  const index = usePlayer((state) => state.index);
   const volume = usePlayer((state) => state.volume);
   const muted = usePlayer((state) => state.muted);
   const shuffle = usePlayer((state) => state.shuffle);
@@ -109,6 +134,14 @@ export function RemoteProvider() {
       try {
         const data = JSON.parse((event as MessageEvent).data) as { items: RemoteDevice[] };
         useRemote.getState().setDevices(data.items);
+        const targetId = useRemote.getState().targetId;
+        if (targetId) {
+          const target = data.items.find((device) => device.id === targetId);
+          if (!target || !target.isActive) {
+            useRemote.getState().setTarget(null);
+            toast(t('Perangkat tujuan sedang offline'), 'info');
+          }
+        }
       } catch {
         // ignore malformed event
       }
@@ -117,7 +150,7 @@ export function RemoteProvider() {
       try {
         const data = JSON.parse((event as MessageEvent).data) as {
           deviceId: string;
-          state: ReturnType<typeof snapshot>;
+          state: RemotePlayerState;
         };
         if (data.deviceId === useRemote.getState().targetId) {
           useRemote.getState().setTargetState(data.state);
@@ -168,7 +201,7 @@ export function RemoteProvider() {
     if (!user) return;
     const timer = window.setTimeout(() => reportRef.current?.(), 250);
     return () => window.clearTimeout(timer);
-  }, [user, track?.id, isPlaying, volume, muted, shuffle, repeat]);
+  }, [user, track?.id, isPlaying, volume, muted, shuffle, repeat, queue, index]);
 
   return null;
 }

@@ -18,12 +18,15 @@ import { useAuth } from '../auth';
 import { useI18n, t as tr } from '../i18n';
 import { useOfflineCover } from '../offline/useOfflineCover';
 import { useCurrentTrack, usePlayer } from '../player/store';
+import { sendRemoteCommand, type RemoteCommandType } from '../remote/commands';
+import { useRemote } from '../remote/store';
 import { useUI } from '../ui/ui';
 import { Cover } from './Cover';
 import { FavoriteButton } from './FavoriteButton';
 import { LyricsPanel } from './LyricsPanel';
 import { Menu } from './Menu';
 import { QueueList } from './QueueList';
+import { RemoteQueueList } from './RemoteQueueList';
 
 type Tab = 'now' | 'lyrics' | 'queue';
 
@@ -58,24 +61,91 @@ export function NowPlaying() {
   const { t } = useI18n();
   const open = usePlayer((state) => state.nowPlayingOpen);
   const close = usePlayer((state) => state.closeNowPlaying);
-  const track = useCurrentTrack();
+  const { targetId, targetState, devices } = useRemote();
+  const targetName = devices.find((device) => device.id === targetId)?.name ?? null;
+  const localTrack = useCurrentTrack();
+  const track = targetId ? targetState?.track ?? null : localTrack;
   const offlineCover = useOfflineCover(user?.id, track?.albumId);
-  const isPlaying = usePlayer((state) => state.isPlaying);
-  const currentTime = usePlayer((state) => state.currentTime);
-  const duration = usePlayer((state) => state.duration);
-  const shuffle = usePlayer((state) => state.shuffle);
-  const repeat = usePlayer((state) => state.repeat);
-  const toggle = usePlayer((state) => state.toggle);
-  const next = usePlayer((state) => state.next);
-  const prev = usePlayer((state) => state.prev);
-  const seek = usePlayer((state) => state.seek);
-  const toggleShuffle = usePlayer((state) => state.toggleShuffle);
-  const cycleRepeat = usePlayer((state) => state.cycleRepeat);
-  const contextLabel = usePlayer((state) => state.contextLabel);
-  const queueLength = usePlayer((state) => state.queue.length);
+  const localIsPlaying = usePlayer((state) => state.isPlaying);
+  const localCurrentTime = usePlayer((state) => state.currentTime);
+  const localDuration = usePlayer((state) => state.duration);
+  const localShuffle = usePlayer((state) => state.shuffle);
+  const localRepeat = usePlayer((state) => state.repeat);
+  const localVolume = usePlayer((state) => state.volume);
+  const localMuted = usePlayer((state) => state.muted);
+  const localToggle = usePlayer((state) => state.toggle);
+  const localNext = usePlayer((state) => state.next);
+  const localPrev = usePlayer((state) => state.prev);
+  const localSeek = usePlayer((state) => state.seek);
+  const localToggleShuffle = usePlayer((state) => state.toggleShuffle);
+  const localCycleRepeat = usePlayer((state) => state.cycleRepeat);
+  const localSetVolume = usePlayer((state) => state.setVolume);
+  const localToggleMute = usePlayer((state) => state.toggleMute);
+  const localContextLabel = usePlayer((state) => state.contextLabel);
+  const localQueueLength = usePlayer((state) => state.queue.length);
   const openAddToPlaylist = useUI((state) => state.openAddToPlaylist);
   const [tab, setTab] = useState<Tab>('now');
   const touchStart = useRef<number | null>(null);
+  const seekTimer = useRef<number | null>(null);
+
+  const isPlaying = targetId ? Boolean(targetState?.isPlaying) : localIsPlaying;
+  const currentTime = targetId ? targetState?.currentTime ?? 0 : localCurrentTime;
+  const duration = targetId ? targetState?.duration || track?.durationMs || 0 : localDuration;
+  const shuffle = targetId ? Boolean(targetState?.shuffle) : localShuffle;
+  const repeat = targetId ? targetState?.repeat ?? 'off' : localRepeat;
+  const volume = targetId ? targetState?.volume ?? 0.85 : localVolume;
+  const muted = targetId ? Boolean(targetState?.muted) : localMuted;
+  const contextLabel = targetId ? targetState?.contextLabel ?? null : localContextLabel;
+  const queueLength = targetId ? targetState?.queue?.length ?? 0 : localQueueLength;
+
+  function command(type: RemoteCommandType, payload?: unknown) {
+    if (!targetId) return;
+    void sendRemoteCommand(targetId, type, payload).catch(() => undefined);
+  }
+
+  function toggle() {
+    if (targetId) command('toggle');
+    else localToggle();
+  }
+
+  function next() {
+    if (targetId) command('next');
+    else localNext();
+  }
+
+  function prev() {
+    if (targetId) command('prev');
+    else localPrev();
+  }
+
+  function seek(ms: number) {
+    if (!targetId) {
+      localSeek(ms);
+      return;
+    }
+    if (seekTimer.current) window.clearTimeout(seekTimer.current);
+    seekTimer.current = window.setTimeout(() => command('seek', { positionMs: ms }), 150);
+  }
+
+  function toggleShuffle() {
+    if (targetId) command('shuffle');
+    else localToggleShuffle();
+  }
+
+  function cycleRepeat() {
+    if (targetId) command('repeat');
+    else localCycleRepeat();
+  }
+
+  function setVolume(value: number) {
+    if (targetId) command('volume', { volume: value });
+    else localSetVolume(value);
+  }
+
+  function toggleMute() {
+    if (targetId) command('mute');
+    else localToggleMute();
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -114,7 +184,7 @@ export function NowPlaying() {
           <ChevronDown size={24} />
         </button>
         <div className="now-playing__context">
-          <span>{t('Sedang diputar')}</span>
+          <span>{targetId ? t('Mengontrol {name}', { name: targetName ?? '' }) : t('Sedang diputar')}</span>
           {contextLabel && <strong>{contextLabel}</strong>}
         </div>
         <Menu
@@ -242,7 +312,19 @@ export function NowPlaying() {
 
           {tab !== 'now' && (
             <div className="now-playing__panel">
-              {tab === 'lyrics' ? <LyricsPanel track={track} /> : <QueueList compact />}
+              {tab === 'lyrics' ? (
+                <LyricsPanel track={track} />
+              ) : targetId ? (
+                <RemoteQueueList
+                  queue={targetState?.queue ?? []}
+                  index={targetState?.index}
+                  onJump={(index) => command('jump', { index })}
+                  onRemove={(index) => command('remove', { index })}
+                  onClear={() => command('clearQueue')}
+                />
+              ) : (
+                <QueueList compact />
+              )}
             </div>
           )}
         </div>

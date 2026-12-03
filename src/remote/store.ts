@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 import type { Track } from '../../shared/types';
 
 export interface RemoteDevice {
@@ -7,6 +8,7 @@ export interface RemoteDevice {
   kind: 'browser' | 'mobile' | 'car' | 'unknown';
   lastSeenAt: string;
   isActive: boolean;
+  state?: RemotePlayerState | null;
 }
 
 export interface RemotePlayerState {
@@ -19,6 +21,8 @@ export interface RemotePlayerState {
   shuffle?: boolean;
   repeat?: 'off' | 'all' | 'one';
   contextLabel?: string | null;
+  queue?: Track[];
+  index?: number;
   updatedAt?: string;
 }
 
@@ -30,7 +34,7 @@ interface RemoteStore {
   targetId: string | null;
   targetState: RemotePlayerState | null;
   setDevices: (devices: RemoteDevice[]) => void;
-  setTarget: (targetId: string | null) => void;
+  setTarget: (targetId: string | null, targetState?: RemotePlayerState | null) => void;
   setTargetState: (state: RemotePlayerState | null) => void;
 }
 
@@ -75,14 +79,29 @@ function detectDevice(): { name: string; kind: 'browser' | 'mobile' } {
 
 const detected = detectDevice();
 
-export const useRemote = create<RemoteStore>((set) => ({
-  deviceId: createDeviceId(),
-  deviceName: detected.name,
-  deviceKind: detected.kind,
-  devices: [],
-  targetId: null,
-  targetState: null,
-  setDevices: (devices) => set({ devices }),
-  setTarget: (targetId) => set({ targetId, targetState: null }),
-  setTargetState: (targetState) => set({ targetState }),
-}));
+export const useRemote = create<RemoteStore>()(
+  persist(
+    (set) => ({
+      deviceId: createDeviceId(),
+      deviceName: detected.name,
+      deviceKind: detected.kind,
+      devices: [],
+      targetId: null,
+      targetState: null,
+      setDevices: (devices) =>
+        set((state) => {
+          const target = devices.find((device) => device.id === state.targetId);
+          return {
+            devices,
+            ...(target?.state ? { targetState: target.state } : {}),
+          };
+        }),
+      setTarget: (targetId, targetState = null) => set({ targetId, targetState }),
+      setTargetState: (targetState) => set({ targetState }),
+    }),
+    {
+      name: 'nada.remote',
+      partialize: (state) => ({ targetId: state.targetId }),
+    },
+  ),
+);

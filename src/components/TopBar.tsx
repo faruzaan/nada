@@ -33,7 +33,12 @@ export function TopBar() {
   const online = useOnline();
   const deviceId = useRemote((state) => state.deviceId);
   const devices = useRemote((state) => state.devices);
+  const targetId = useRemote((state) => state.targetId);
   const openRemote = useUI((state) => state.openRemote);
+  const targetName = devices.find((device) => device.id === targetId)?.name ?? null;
+  const remoteLabel = targetName
+    ? t('Mengontrol {name}', { name: targetName })
+    : t('Remote control');
   const remoteCount = devices.filter(
     (device) => device.id !== deviceId && device.isActive,
   ).length;
@@ -96,12 +101,13 @@ export function TopBar() {
             <WifiOff size={14} /> Offline
           </span>
         )}
+        {targetName && <span className="remote-target-label">{targetName}</span>}
         <button
           type="button"
           className="icon-button"
           onClick={openRemote}
-          aria-label={t('Remote control')}
-          title={t('Remote control')}
+          aria-label={remoteLabel}
+          title={remoteLabel}
         >
           <MonitorSpeaker size={19} />
           {remoteCount > 0 && <span className="remote-count">{remoteCount}</span>}

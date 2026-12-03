@@ -2,6 +2,7 @@ import { t } from '../i18n';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   Car,
+  ListMusic,
   MonitorSpeaker,
   Pause,
   Play,
@@ -17,12 +18,16 @@ import {
 } from 'lucide-react';
 import { ApiError, api } from '../api';
 import { formatDuration } from '../lib/display';
-import { useRemote } from '../remote/store';
+import { usePlayer } from '../player/store';
+import { sendRemoteCommand, type RemoteCommandType } from '../remote/commands';
+import { applyRemoteSession, currentRemoteSession, sessionFromTargetState } from '../remote/session';
+import { useRemote, type RemoteDevice } from '../remote/store';
 import { useUI } from '../ui/ui';
 import { toast } from '../ui/toast';
 import { Cover } from './Cover';
 import { EmptyState } from './EmptyState';
 import { Modal } from './Modal';
+import { RemoteQueueList } from './RemoteQueueList';
 
 function DeviceIcon({ kind }: { kind: string }) {
   if (kind === 'mobile') return <Smartphone size={20} />;
@@ -31,10 +36,17 @@ function DeviceIcon({ kind }: { kind: string }) {
   return <Radio size={20} />;
 }
 
+function deviceKindLabel(kind: string): string {
+  if (kind === 'mobile') return t('Mobile');
+  if (kind === 'car') return t('Car Mode');
+  if (kind === 'browser') return t('Browser');
+  return t('Radio');
+}
+
 export function RemoteModal() {
   const open = useUI((state) => state.remoteOpen);
   const close = useUI((state) => state.closeRemote);
-  const { deviceId, devices, targetId, targetState, setTarget } = useRemote();
+  const { deviceId, deviceName, devices, targetId, targetState, setTarget } = useRemote();
   const [position, setPosition] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const seekTimer = useRef<number | null>(null);
@@ -44,6 +56,8 @@ export function RemoteModal() {
   const activeOther = otherDevices.filter((device) => device.isActive);
   const duration = targetState?.duration || track?.durationMs || 0;
   const playing = Boolean(targetState?.isPlaying);
+  const remoteQueue = targetState?.queue ?? [];
+  const selfActive = devices.find((device) => device.id === deviceId)?.isActive ?? true;
 
   useEffect(() => {
     setPosition(targetState?.currentTime ?? 0);
@@ -56,23 +70,19 @@ export function RemoteModal() {
     }
   }, [open]);
 
-  async function send(
-    type: 'play' | 'pause' | 'toggle' | 'next' | 'prev' | 'seek' | 'volume' | 'mute' | 'shuffle' | 'repeat',
-    payload?: unknown,
-  ) {
-    if (!targetId) return;
+  async function send(type: RemoteCommandType, payload?: unknown): Promise<boolean> {
+    if (!targetId) return false;
     setBusy(type);
     try {
-      await api.post(`/api/devices/${encodeURIComponent(targetId)}/command`, {
-        type,
-        payload,
-      });
+      await sendRemoteCommand(targetId, type, payload);
+      return true;
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
         toast(t('Perangkat tujuan sedang offline'), 'error');
       } else {
         toast(error instanceof Error ? error.message : t('Gagal mengirim perintah'), 'error');
       }
+      return false;
     } finally {
       setBusy(null);
     }
@@ -90,43 +100,147 @@ export function RemoteModal() {
     void send('volume', { volume: value });
   }
 
+  async function connect(device: RemoteDevice) {
+    if (!device.isActive) return;
+    if (device.id === targetId) {
+      setTarget(null);
+      return;
+    }
+
+    let deviceState = device.state ?? null;
+    if (!deviceState) {
+      try {
+        const response = await api.get<{ state: typeof deviceState }>(
+          `/api/devices/${encodeURIComponent(device.id)}/state`,
+        );
+        deviceState = response.state;
+      } catch {
+        // fall through to the local session
+      }
+    }
+
+    const previousTargetId = targetId;
+    const previousState = targetState;
+    const localState = usePlayer.getState();
+    const controllingRemote = Boolean(previousTargetId && previousState?.queue?.length);
+    const shouldTransfer =
+      controllingRemote || localState.isPlaying || !deviceState?.queue?.length;
+
+    if (!shouldTransfer) {
+      setTarget(device.id, deviceState);
+      toast(t('Memutar di {name}', { name: device.name }), 'info');
+      return;
+    }
+
+    const previousSession = sessionFromTargetState(previousState);
+    const session = previousSession ?? currentRemoteSession();
+
+    setTarget(device.id, deviceState);
+    if (!session) {
+      toast(t('Memutar di {name}', { name: device.name }), 'info');
+      return;
+    }
+
+    setBusy('transfer');
+    try {
+      await sendRemoteCommand(device.id, 'transfer', session);
+      if (previousTargetId && previousTargetId !== device.id) {
+        await sendRemoteCommand(previousTargetId, 'pause').catch(() => undefined);
+      }
+      toast(t('Playback dipindahkan ke {name}', { name: device.name }), 'success');
+    } catch (error) {
+      setTarget(previousTargetId, previousState);
+      if (error instanceof ApiError && error.status === 409) {
+        toast(t('Perangkat tujuan sedang offline'), 'error');
+      } else {
+        toast(error instanceof Error ? error.message : t('Gagal mengirim perintah'), 'error');
+      }
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function playHere() {
+    if (!targetState) {
+      setTarget(null);
+      return;
+    }
+    setBusy('playHere');
+    try {
+      if (targetId) await sendRemoteCommand(targetId, 'pause').catch(() => undefined);
+      const session = sessionFromTargetState(targetState);
+      if (session) {
+        applyRemoteSession(session);
+        toast(t('Playback dipindahkan ke perangkat ini'), 'success');
+      }
+      setTarget(null);
+    } finally {
+      setBusy(null);
+    }
+  }
 
   return (
     <Modal open={open} onClose={close} title={t('Remote control')} className="modal--remote">
       <div className="remote">
         <p className="muted remote__hint">
-          Kontrol pemutaran di perangkat lain yang login dengan akun yang sama.
+          {t('Pilih perangkat untuk memindahkan playback. Kontrol berjalan dari perangkat ini.')}
         </p>
 
-        {activeOther.length === 0 ? (
+        <div className="remote__devices">
+          <button
+            type="button"
+            className={`remote-device remote-device--self ${!targetId ? 'is-active' : ''}`}
+            onClick={() => {
+              if (targetId) void playHere();
+            }}
+            disabled={!targetId || busy === 'playHere'}
+          >
+            <span className="remote-device__icon">
+              <MonitorSpeaker size={20} />
+            </span>
+            <span className="remote-device__meta">
+              <strong>{deviceName}</strong>
+              <small>{t('Perangkat ini')} · {selfActive ? t('Aktif') : t('Offline')}</small>
+            </span>
+            <span className="remote-device__status">
+              {targetId ? t('Pindah ke sini') : t('Aktif')}
+            </span>
+          </button>
+
+          {otherDevices.map((device) => (
+            <button
+              key={device.id}
+              type="button"
+              className={`remote-device ${device.id === targetId ? 'is-active' : ''}`}
+              onClick={() => void connect(device)}
+              disabled={!device.isActive || busy === 'transfer'}
+            >
+              <span className="remote-device__icon">
+                <DeviceIcon kind={device.kind} />
+              </span>
+              <span className="remote-device__meta">
+                <strong>{device.name}</strong>
+                <small>{deviceKindLabel(device.kind)}</small>
+              </span>
+              <span className="remote-device__status">
+                {device.id === targetId ? t('Terhubung') : device.isActive ? t('Online') : t('Offline')}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        {otherDevices.length === 0 && (
           <EmptyState
             icon={<MonitorSpeaker size={30} />}
             title={t('Belum ada perangkat lain')}
             message={t('Buka Nada di HP, tablet, atau browser lain dengan akun yang sama, lalu buka menu ini lagi.')}
           />
-        ) : (
-          <div className="remote__devices">
-            {activeOther.map((device) => (
-              <button
-                key={device.id}
-                type="button"
-                className={`remote-device ${device.id === targetId ? 'is-active' : ''}`}
-                onClick={() => setTarget(device.id === targetId ? null : device.id)}
-              >
-                <span className="remote-device__icon">
-                  <DeviceIcon kind={device.kind} />
-                </span>
-                <span className="remote-device__meta">
-                  <strong>{device.name}</strong>
-                  <small>{device.kind === 'mobile' ? t('Mobile') : device.kind === 'car' ? t('Car Mode') : t('Browser')}</small>
-                </span>
-                <span className="remote-device__status">
-                  <span className="remote-device__dot" />
-                  Aktif
-                </span>
-              </button>
-            ))}
-          </div>
+        )}
+
+        {otherDevices.length > 0 && activeOther.length === 0 && (
+          <p className="muted remote__hint">
+            {t('Semua perangkat lain sedang offline. Buka Nada di perangkat itu untuk menyambungkan.')}
+          </p>
         )}
 
         {target && (
@@ -136,13 +250,25 @@ export function RemoteModal() {
                 <span className="eyebrow">{t('Mengontrol')}</span>
                 <strong>{target.name}</strong>
               </div>
-              <button
-                type="button"
-                className="button button--ghost button--small"
-                onClick={() => setTarget(null)}
-              >
-                Putuskan
-              </button>
+              <div className="remote-player__actions">
+                {remoteQueue.length > 0 && (
+                  <button
+                    type="button"
+                    className="button button--soft button--small"
+                    onClick={() => void playHere()}
+                    disabled={busy === 'playHere'}
+                  >
+                    {t('Putar di sini')}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="button button--ghost button--small"
+                  onClick={() => setTarget(null)}
+                >
+                  {t('Putuskan')}
+                </button>
+              </div>
             </div>
 
             {track ? (
@@ -255,11 +381,20 @@ export function RemoteModal() {
                     aria-label={t('Volume perangkat tujuan')}
                   />
                 </div>
+
+                <RemoteQueueList
+                  queue={remoteQueue}
+                  index={targetState?.index}
+                  onJump={(index) => void send('jump', { index })}
+                  onRemove={(index) => void send('remove', { index })}
+                  onClear={() => void send('clearQueue')}
+                  disabled={Boolean(busy)}
+                />
               </>
             ) : (
               <div className="remote-player__waiting">
                 <span className="splash-pulse" />
-                <p className="muted">Menunggu status dari {target.name}…</p>
+                <p className="muted">{t('Menunggu status dari {name}…', { name: target.name })}</p>
               </div>
             )}
           </section>

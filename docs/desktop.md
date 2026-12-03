@@ -12,6 +12,13 @@ Nada server.
 - Global media keys: play/pause, next, previous.
 - `Ctrl+Shift+M` toggles Mini Player.
 - Mini Player: 420×168, always-on-top, compact web layout.
+- Remote control like Spotify Connect:
+  - Perangkat yang login dengan akun yang sama muncul di device picker.
+  - Pilih perangkat untuk memindahkan playback (queue, posisi, volume, shuffle, repeat).
+  - Perangkat tujuan menerima transfer lalu melanjutkan playback.
+  - Queue perangkat tujuan terlihat dan bisa diubah dari controller.
+  - Tombol **Putar di sini** mengembalikan playback ke perangkat ini.
+  - Media keys, tray, dan keyboard shortcuts ikut mengontrol perangkat tujuan.
 - Auto-update checks at launch and from the tray.
 
 ## Prerequisites (Windows build)

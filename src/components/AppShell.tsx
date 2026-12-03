@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { usePlayer } from '../player/store';
+import { useRemote } from '../remote/store';
+import { sendRemoteCommand, type RemoteCommandType } from '../remote/commands';
 import { AddToPlaylistModal } from './AddToPlaylistModal';
 import { DesktopMini } from './DesktopMini';
 import { MiniPlayer, PlayerBar } from './PlayerBar';
@@ -24,6 +26,34 @@ function useKeyboardShortcuts() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (isTypingTarget(event.target)) return;
+      const remote = useRemote.getState();
+      if (remote.targetId) {
+        const state = remote.targetState;
+        const send = (type: RemoteCommandType, payload?: unknown) => {
+          void sendRemoteCommand(remote.targetId!, type, payload).catch(() => undefined);
+        };
+        if (event.code === 'Space') {
+          event.preventDefault();
+          send('toggle');
+        } else if (event.key === 'ArrowRight') {
+          event.preventDefault();
+          if (event.shiftKey) send('next');
+          else send('seek', { positionMs: (state?.currentTime ?? 0) + 5000 });
+        } else if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          if (event.shiftKey) send('prev');
+          else send('seek', { positionMs: Math.max(0, (state?.currentTime ?? 0) - 5000) });
+        } else if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          send('volume', { volume: Math.min(1, (state?.volume ?? 0.85) + 0.05) });
+        } else if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          send('volume', { volume: Math.max(0, (state?.volume ?? 0.85) - 0.05) });
+        } else if (event.key.toLowerCase() === 'm') {
+          send('mute');
+        }
+        return;
+      }
       const player = usePlayer.getState();
       if (event.code === 'Space') {
         event.preventDefault();

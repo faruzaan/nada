@@ -41,7 +41,7 @@ So I built Nada around a few rules:
 | Radio | Sonic similarity from AudioMuse, blended with genre/artist and discovery |
 | Offline | Installable PWA with album/playlist downloads in IndexedDB |
 | Car Mode | Large controls, Wake Lock, fullscreen, voice commands, synced lyrics |
-| Remote control | Control another logged-in device on the same account via SSE |
+| Remote control | Spotify Connect-style playback transfer and queue sync across logged-in devices via SSE |
 | Desktop app | Tauri v2 client for Windows: tray, media keys, mini player, auto-update |
 | Multi-user | Separate playlists, liked songs, and play history per user |
 | Migration | Import Jellyfin users, playlists, play counts, and last played |

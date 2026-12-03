@@ -20,6 +20,17 @@ export interface PlayerState {
   nowPlayingOpen: boolean;
   rightPanel: RightPanel;
   playQueue: (tracks: Track[], startIndex?: number, contextLabel?: string | null) => void;
+  applySession: (session: {
+    queue: Track[];
+    index: number;
+    currentTime: number;
+    isPlaying: boolean;
+    volume: number;
+    muted: boolean;
+    shuffle: boolean;
+    repeat: RepeatMode;
+    contextLabel: string | null;
+  }) => void;
   playTrack: (track: Track, contextLabel?: string | null) => void;
   addToQueue: (track: Track) => void;
   appendToQueue: (tracks: Track[], contextLabel?: string | null) => void;
@@ -77,6 +88,25 @@ export const usePlayer = create<PlayerState>()(
           currentTime: 0,
           duration: track?.durationMs ?? 0,
           contextLabel,
+          seekNonce: get().seekNonce + 1,
+        });
+      },
+
+      applySession: (session) => {
+        const queue = session.queue.filter(Boolean);
+        if (queue.length === 0) return;
+        const index = clamp(Math.floor(session.index), 0, queue.length - 1);
+        set({
+          queue,
+          index,
+          isPlaying: session.isPlaying,
+          currentTime: Math.max(0, session.currentTime),
+          duration: queue[index]?.durationMs ?? 0,
+          volume: clamp(session.volume, 0, 1),
+          muted: session.muted,
+          shuffle: session.shuffle,
+          repeat: session.repeat,
+          contextLabel: session.contextLabel,
           seekNonce: get().seekNonce + 1,
         });
       },

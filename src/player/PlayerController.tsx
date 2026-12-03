@@ -3,6 +3,8 @@ import type { RadioResponse } from '../../shared/types';
 import { api, coverUrl, reportPlay } from '../api';
 import { useAuth } from '../auth';
 import { t } from '../i18n';
+import { useRemote } from '../remote/store';
+import { sendRemoteCommand, type RemoteCommandType } from '../remote/commands';
 import { resolveTrackSource } from '../offline/db';
 import { toast } from '../ui/toast';
 import { useCurrentTrack, usePlayer } from './store';
@@ -111,7 +113,6 @@ export function PlayerController() {
         audio.src = source.url;
         audio.load();
         usePlayer.getState().setDuration(track.durationMs);
-        usePlayer.getState().setCurrentTime(0);
         if (usePlayer.getState().isPlaying) {
           void audio.play().catch(() => usePlayer.getState().setPlaying(false));
         }
@@ -130,24 +131,48 @@ export function PlayerController() {
         album: track.albumTitle,
         artwork: cover ? [{ src: cover, sizes: '640x640', type: 'image/webp' }] : [],
       });
+      const dispatch = (type: RemoteCommandType, local: () => void, payload?: unknown) => {
+        const target = useRemote.getState().targetId;
+        if (target) {
+          void sendRemoteCommand(target, type, payload).catch(() => undefined);
+          return;
+        }
+        local();
+      };
       const handlers: [MediaSessionAction, MediaSessionActionHandler][] = [
-        ['play', () => usePlayer.getState().setPlaying(true)],
-        ['pause', () => usePlayer.getState().setPlaying(false)],
-        ['previoustrack', () => usePlayer.getState().prev()],
-        ['nexttrack', () => usePlayer.getState().next()],
+        ['play', () => dispatch('play', () => usePlayer.getState().setPlaying(true))],
+        ['pause', () => dispatch('pause', () => usePlayer.getState().setPlaying(false))],
+        ['previoustrack', () => dispatch('prev', () => usePlayer.getState().prev())],
+        ['nexttrack', () => dispatch('next', () => usePlayer.getState().next())],
         [
           'seekto',
           (details) => {
-            if (details.seekTime !== undefined) usePlayer.getState().seek(details.seekTime * 1000);
+            if (details.seekTime !== undefined) {
+              dispatch(
+                'seek',
+                () => usePlayer.getState().seek(details.seekTime! * 1000),
+                { positionMs: details.seekTime * 1000 },
+              );
+            }
           },
         ],
         [
           'seekbackward',
-          () => usePlayer.getState().seek(Math.max(0, usePlayer.getState().currentTime - 10_000)),
+          () =>
+            dispatch(
+              'seek',
+              () => usePlayer.getState().seek(Math.max(0, usePlayer.getState().currentTime - 10_000)),
+              { positionMs: Math.max(0, usePlayer.getState().currentTime - 10_000) },
+            ),
         ],
         [
           'seekforward',
-          () => usePlayer.getState().seek(usePlayer.getState().currentTime + 10_000),
+          () =>
+            dispatch(
+              'seek',
+              () => usePlayer.getState().seek(usePlayer.getState().currentTime + 10_000),
+              { positionMs: usePlayer.getState().currentTime + 10_000 },
+            ),
         ],
       ];
       for (const [action, handler] of handlers) {
@@ -197,6 +222,11 @@ export function PlayerController() {
     const onLoadedMetadata = () => {
       const duration = Number.isFinite(audio.duration) ? audio.duration * 1000 : 0;
       if (duration > 0) usePlayer.getState().setDuration(duration);
+      const target = usePlayer.getState().currentTime;
+      if (target > 0) {
+        const max = Number.isFinite(audio.duration) ? audio.duration : target / 1000;
+        audio.currentTime = Math.min(target / 1000, max);
+      }
     };
 
     const onEnded = () => {
@@ -306,6 +336,14 @@ export function PlayerController() {
   useEffect(() => {
     const onDesktopMedia = (event: Event) => {
       const action = (event as CustomEvent<string>).detail;
+      const remoteTarget = useRemote.getState().targetId;
+      if (remoteTarget) {
+        const remoteAction = action as RemoteCommandType;
+        if (['toggle', 'play', 'pause', 'next', 'prev', 'shuffle', 'repeat'].includes(remoteAction)) {
+          void sendRemoteCommand(remoteTarget, remoteAction).catch(() => undefined);
+        }
+        return;
+      }
       const player = usePlayer.getState();
       switch (action) {
         case 'toggle':

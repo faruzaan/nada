@@ -5628,3 +5628,142 @@ select {
   object-fit: cover;
   border-radius: inherit;
 }
+
+/* Remote target + queue */
+.remote-target-label {
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.remote-device--self {
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.remote-device:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.remote-device:disabled:hover {
+  border-color: var(--border);
+  background: var(--surface-2);
+}
+
+.remote-player__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.remote-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 13px;
+  border-top: 1px solid var(--border);
+}
+
+.remote-queue__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.remote-queue__header .text-link:disabled {
+  opacity: 0.5;
+}
+
+.remote-queue__items {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 190px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.remote-queue__item {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 8px;
+}
+
+.remote-queue__item:hover,
+.remote-queue__item.is-active {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.remote-queue__item.is-active {
+  background: rgba(34, 211, 238, 0.08);
+}
+
+.remote-queue__main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+  padding: 5px 7px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.remote-queue__index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.2rem;
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.remote-queue__meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.remote-queue__meta strong,
+.remote-queue__meta small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remote-queue__meta strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.remote-queue__meta small {
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.player-bar__remote {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 2px;
+  color: var(--accent-2);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}

@@ -26,6 +26,10 @@ const commandSchema = z.object({
     'mute',
     'shuffle',
     'repeat',
+    'transfer',
+    'jump',
+    'remove',
+    'clearQueue',
   ]),
   payload: z.unknown().optional(),
 });
@@ -62,6 +66,15 @@ export function createDevicesRouter(devices: DeviceRegistry): Router {
       const ok = devices.heartbeat(req.user!.id, body.deviceId, body.state);
       if (!ok) notFound('Perangkat tidak terdaftar');
       res.json({ ok: true });
+    }),
+  );
+
+  router.get(
+    '/devices/:id/state',
+    asyncHandler(async (req, res) => {
+      const state = devices.getState(req.user!.id, String(req.params.id));
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ state });
     }),
   );
 
