@@ -415,7 +415,7 @@ export function CarPage() {
                   else toast(t('Antrean kosong'), 'info');
                 }}
               >
-                <Play size={22} /> Lanjutkan antrean
+                <Play size={22} /> {t('Lanjutkan antrean')}
               </button>
             </div>
             <Link to="/" className="text-link">

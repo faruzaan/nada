@@ -361,6 +361,10 @@ const EN: Record<string, string> = {
   'Tambah user': 'Add user',
   'Kelola akses ke Nada.': 'Manage access to Nada.',
   'Buat user': 'Create user',
+  'Selamat pagi': 'Good morning',
+  'Selamat siang': 'Good afternoon',
+  'Selamat sore': 'Good evening',
+  'Selamat malam': 'Good night',
   'Radio butuh koneksi; memutar lagu ini saja':
     'Radio needs a connection; playing this song only',
   'Gagal memuat radio; memutar lagu ini saja':
@@ -380,6 +384,7 @@ const EN: Record<string, string> = {
   'Gagal menambah ke antrean': 'Failed to add to queue',
   'Acak Liked Songs': 'Shuffle Liked Songs',
   'Acak semua lagu': 'Shuffle all songs',
+  'Lanjutkan antrean': 'Resume queue',
   Autoplay: 'Autoplay',
   'Autoplay butuh koneksi': 'Autoplay needs a connection',
   'Autoplay pintar': 'Smart autoplay',
