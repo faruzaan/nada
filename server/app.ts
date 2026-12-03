@@ -130,6 +130,14 @@ export function createApp(deps: AppDependencies): Express {
   });
   app.use('/api', api);
 
+  // One-time client reset: clears service workers and cached assets so a new
+  // favicon/app icon is picked up immediately after a release.
+  app.get('/reset', (_req, res) => {
+    res.setHeader('Clear-Site-Data', '"cache", "storage"');
+    res.setHeader('Cache-Control', 'no-store');
+    res.redirect(302, '/');
+  });
+
   const webDist = config.webDist;
   if (fs.existsSync(webDist)) {
     app.use(
