@@ -5,6 +5,7 @@ import {
   Heart,
   Maximize,
   Mic,
+  Mic2,
   MicOff,
   Minimize,
   Pause,
@@ -20,10 +21,12 @@ import {
   Volume2,
   VolumeX,
   WifiOff,
+  X,
 } from 'lucide-react';
 import type { SearchResults, Track } from '../../shared/types';
 import { api } from '../api';
 import { Cover } from '../components/Cover';
+import { LyricsPanel } from '../components/LyricsPanel';
 import { useOnline } from '../lib/useOnline';
 import { useSpeechRecognition } from '../lib/speech';
 import { useWakeLock } from '../lib/wakeLock';
@@ -82,6 +85,7 @@ export function CarPage() {
   const playAll = usePlayAll();
   const [clock, setClock] = useState(() => new Date());
   const [fullscreen, setFullscreen] = useState(Boolean(document.fullscreenElement));
+  const [showLyrics, setShowLyrics] = useState(false);
   const [voiceFeedback, setVoiceFeedback] = useState<string | null>(null);
   const wakeLock = useWakeLock(true);
 
@@ -245,16 +249,37 @@ export function CarPage() {
       <main className="car-main">
         {track ? (
           <>
-            <div className="car-art">
-              <Cover
-                albumId={track.albumId}
-                version={track.coverVersion}
-                color={track.color}
-                title={track.albumTitle}
-                size={1200}
-                priority
-              />
-            </div>
+            {showLyrics ? (
+              <div className="car-lyrics">
+                <div className="car-lyrics__header">
+                  <div>
+                    <span className="car-context">Lirik</span>
+                    <strong>{track.title}</strong>
+                  </div>
+                  <button
+                    type="button"
+                    className="icon-button"
+                    onClick={() => setShowLyrics(false)}
+                    aria-label="Tutup lirik"
+                    title="Tutup lirik"
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+                <LyricsPanel track={track} />
+              </div>
+            ) : (
+              <div className="car-art">
+                <Cover
+                  albumId={track.albumId}
+                  version={track.coverVersion}
+                  color={track.color}
+                  title={track.albumTitle}
+                  size={1200}
+                  priority
+                />
+              </div>
+            )}
             <div className="car-info">
               <div className="car-track-meta">
                 <span className="car-context">
@@ -311,6 +336,15 @@ export function CarPage() {
               <div className="car-utility">
                 <button type="button" className="car-button car-button--soft" onClick={toggleMute} aria-label="Bisukan">
                   <VolumeIcon size={22} />
+                </button>
+                <button
+                  type="button"
+                  className={`car-button car-button--soft ${showLyrics ? 'is-active' : ''}`}
+                  onClick={() => setShowLyrics((value) => !value)}
+                  aria-label="Lirik"
+                  title="Lirik"
+                >
+                  <Mic2 size={22} />
                 </button>
                 <input
                   type="range"
@@ -389,7 +423,7 @@ export function CarPage() {
         )}
       </main>
 
-      {track && nextUp.length > 0 && (
+      {track && !showLyrics && nextUp.length > 0 && (
         <footer className="car-next">
           <span className="car-next__label">Berikutnya</span>
           <div className="car-next__items">

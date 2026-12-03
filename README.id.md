@@ -19,7 +19,8 @@ Aplikasi ini menggantikan Jellyfin untuk musik di
   habis juga lanjut otomatis. Fallback ke metadata bila AudioMuse mati.
 - Lirik sinkron dari sidecar `.lrc`.
 - PWA installable + unduh album/playlist untuk offline.
-- Car Mode: kontrol besar, wake lock, fullscreen, voice command.
+- Car Mode: kontrol besar, wake lock, fullscreen, voice command, dan lirik
+  sinkron dengan kontrol besar.
 - Enrichment Deezer: nomor track, tahun, genre (via ISRC).
 - Migrasi user, playlist, play count, dan last played dari Jellyfin.
 - Cover WebP + dominant color, di-cache otomatis.

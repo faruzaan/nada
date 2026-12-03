@@ -57,7 +57,7 @@ under someone else's catalogue. Nada does the opposite:
 | **Lyrics** | Synced `.lrc` sidecars with click-to-seek |
 | **Offline** | Download album/playlist, blob playback, storage manager |
 | **PWA** | Installable, app shell caching, auto update |
-| **Car Mode** | Huge controls, Media Session, wake lock, fullscreen, voice |
+| **Car Mode** | Huge controls, Media Session, wake lock, fullscreen, voice, synced lyrics |
 | **Metadata** | Deezer enrichment for track numbers, year, genre |
 | **Migration** | Import Jellyfin users, playlists, play counts, last played |
 | **Deploy** | Docker Compose, nginx, Cloudflare-ready |

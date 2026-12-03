@@ -2914,6 +2914,84 @@ select {
   box-shadow: 0 40px 100px rgba(0, 0, 0, 0.55);
 }
 
+.car-lyrics {
+  display: flex;
+  flex-direction: column;
+  width: min(42vw, 520px);
+  max-height: min(54vh, 460px);
+  padding: 14px 16px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  background: rgba(8, 8, 12, 0.42);
+  backdrop-filter: blur(12px);
+  overflow: hidden;
+}
+
+.car-lyrics__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.car-lyrics__header strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 18px;
+}
+
+.car-lyrics__header .icon-button {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.car-lyrics__header .icon-button:hover {
+  color: white;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.car-lyrics > .lyrics {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 2px 24px;
+}
+
+.car-lyrics .lyric-line {
+  padding: 10px 12px;
+  font-size: clamp(20px, 2.1vw, 30px);
+  line-height: 1.28;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.car-lyrics .lyric-line:hover {
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.car-lyrics .lyric-line.is-active {
+  color: white;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.car-lyrics .empty-state {
+  min-height: 200px;
+  border-color: rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.car-lyrics .empty-state h3 {
+  color: white;
+}
+
+.car-lyrics .empty-state p {
+  color: rgba(255, 255, 255, 0.58);
+}
+
 .car-info {
   display: flex;
   flex-direction: column;
@@ -4079,6 +4157,16 @@ select {
   .car-art .cover {
     width: min(58vw, 280px);
     border-radius: 18px;
+  }
+
+  .car-lyrics {
+    width: 100%;
+    max-height: 34vh;
+    border-radius: 16px;
+  }
+
+  .car-lyrics .lyric-line {
+    font-size: clamp(18px, 5vw, 24px);
   }
 
   .car-track-meta h1 {
