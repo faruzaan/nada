@@ -46,7 +46,7 @@ jobs:
         with:
           tauriScript: tauri
           tagName: ${{ github.event.inputs.tag || github.ref_name }}
-          releaseName: "Nada ${{ github.ref_name }}"
+          releaseName: "Nada ${{ github.event.inputs.tag || github.ref_name }}"
           releaseBody: |
             Nada desktop release for Windows.
 
