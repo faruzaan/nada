@@ -14,11 +14,11 @@
 [![PWA](https://img.shields.io/badge/PWA-ready-22D3EE?style=flat-square)](https://web.dev/progressive-web-apps)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com)
 
-[Bahasa Indonesia](README.id.md) · [Architecture](docs/architecture.md) · [Deployment](docs/deployment.md) · [API](docs/api.md) · [LinkedIn draft](#linkedin-announcement)
+[Bahasa Indonesia](README.id.md) · [Architecture](docs/architecture.md) · [Deployment](docs/deployment.md) · [API](docs/api.md)
 
 </div>
 
-> **The short version:** Nada is a full-stack, multi-user music player I built to replace Jellyfin for my own library. It scans **969 tracks**, streams the original files with HTTP Range, builds a radio queue from **sonic similarity**, works offline as a PWA, and has a UI for a car head unit. No cloud. No uploads. No third-party catalogue.
+> **The short version:** Nada is a full-stack, multi-user music player I built to replace Jellyfin for my own library. It scans the music folder, streams the original files with HTTP Range, builds a radio queue from **sonic similarity**, works offline as a PWA, and has a UI for a car head unit. No cloud. No uploads. No third-party catalogue.
 
 ## Why I built it
 
@@ -32,18 +32,19 @@ So I built Nada around a few rules:
 - **Offline is a feature, not a fallback.** Album and playlist downloads live in IndexedDB.
 - **The car is a first-class screen.** Large controls, Media Session, wake lock, voice, and lyrics.
 
-## At a glance
+## What it does
 
-| Metric | Result |
+| Area | Capability |
 | :-- | :-- |
-| Library | **969 tracks · 770 albums · 846 artists** |
-| Listener data | **3 users · 16 playlists · 358 play-count rows** migrated from Jellyfin |
-| Sonic index | **966 CLAP audio embeddings** via AudioMuse |
-| Radio mix | **70% sonic · 20% genre/artist · 10% discovery** |
-| Playback | HTTP Range `206`, direct MP3, Media Session |
-| Offline | PWA + IndexedDB blob storage |
-| Tests | **25 Vitest tests passing** |
-| Cloud uploads | **0 bytes** |
+| Library | Scans the music folder, reads tags and embedded covers, indexes search with SQLite FTS5 |
+| Playback | Persistent player, queue, shuffle/repeat, seek, volume, Media Session |
+| Radio | Sonic similarity from AudioMuse, blended with genre/artist and discovery |
+| Offline | Installable PWA with album/playlist downloads in IndexedDB |
+| Car Mode | Large controls, Wake Lock, fullscreen, voice commands, synced lyrics |
+| Remote control | Control another logged-in device on the same account via SSE |
+| Multi-user | Separate playlists, liked songs, and play history per user |
+| Migration | Import Jellyfin users, playlists, play counts, and last played |
+| Deployment | Docker Compose, nginx, Cloudflare |
 
 ## What makes it interesting
 
@@ -160,7 +161,7 @@ rollback.
 
 ```bash
 npm run typecheck
-npm test               # 25 Vitest tests
+npm test
 npm run build
 npm run smoke          # live deployment smoke test
 ```
@@ -180,31 +181,6 @@ play history, radio matching, diversity caps, radio fallback, remote devices.
 - [ ] Last.fm / ListenBrainz scrobble
 - [ ] Native Android Auto / CarPlay wrapper
 - [ ] Mood-based radio (Party, Chill, Sad)
-
-## LinkedIn announcement
-
-Siap copy-paste ke LinkedIn:
-
-```text
-Saya baru selesai membangun Nada — music player self-hosted untuk library musik pribadi.
-
-Tujuannya sederhana: menggantikan Jellyfin untuk musik dengan pengalaman yang terasa seperti Spotify, tanpa memindahkan file ke cloud.
-
-Yang menarik dari proses build ini:
-• Scanner library + SQLite FTS5 untuk 969 track
-• Radio pintar lewat AudioMuse: 70% kemiripan sonik, 20% genre/artist, 10% discovery
-• PWA offline dengan IndexedDB
-• Car Mode untuk head unit, Media Session, wake lock, dan lirik sinkron
-• Remote control antar device lewat Server-Sent Events
-• Migrasi user, playlist, dan play count dari Jellyfin
-
-Stack: React 19, TypeScript, Node 22, Express, SQLite, Docker, nginx, Cloudflare.
-
-Repo: https://github.com/faruzaan/nada
-Live: https://media.faruzaan.web.id
-
-#buildinpublic #selfhosted #homelab #reactjs #nodejs #sqlite #pwa
-```
 
 ## License
 
