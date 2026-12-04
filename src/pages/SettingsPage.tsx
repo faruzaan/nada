@@ -54,6 +54,7 @@ export function SettingsPage() {
   const online = useOnline();
   const queryClient = useQueryClient();
   const [privacyBusy, setPrivacyBusy] = useState(false);
+  const [subsonicBusy, setSubsonicBusy] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -76,6 +77,11 @@ export function SettingsPage() {
     queryKey: ['admin-users'],
     queryFn: () => api.get<{ items: AdminUser[] }>('/api/admin/users'),
     enabled: Boolean(isAdmin && online),
+  });
+  const subsonic = useQuery({
+    queryKey: ['subsonic-key'],
+    queryFn: () => api.get<{ apiKey: string | null }>('/api/auth/subsonic-key'),
+    enabled: online,
   });
 
   async function submitPassword(event: React.FormEvent) {
@@ -121,6 +127,37 @@ export function SettingsPage() {
     } finally {
       setPrivacyBusy(false);
     }
+  }
+
+  async function rotateSubsonicKey() {
+    setSubsonicBusy(true);
+    try {
+      await api.post<{ apiKey: string }>('/api/auth/subsonic-key');
+      await queryClient.invalidateQueries({ queryKey: ['subsonic-key'] });
+      toast(t('API key dibuat'), 'success');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : t('Gagal membuat API key'), 'error');
+    } finally {
+      setSubsonicBusy(false);
+    }
+  }
+
+  async function revokeSubsonicKey() {
+    setSubsonicBusy(true);
+    try {
+      await api.delete('/api/auth/subsonic-key');
+      await queryClient.invalidateQueries({ queryKey: ['subsonic-key'] });
+      toast(t('API key dicabut'), 'success');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : t('Gagal mencabut API key'), 'error');
+    } finally {
+      setSubsonicBusy(false);
+    }
+  }
+
+  function copySubsonicKey(apiKey: string) {
+    void navigator.clipboard?.writeText(apiKey);
+    toast(t('API key disalin'), 'success');
   }
 
   async function triggerScan() {
@@ -268,6 +305,72 @@ export function SettingsPage() {
               <option value="public">{t('Public — semua user')}</option>
             </select>
           </label>
+        </div>
+      </section>
+
+      <section className="settings-section">
+        <div className="settings-section__head">
+          <div className="settings-icon">
+            <KeyRound size={20} />
+          </div>
+          <div>
+            <h2>{t('Subsonic API')}</h2>
+            <p className="muted">
+              {t('Gunakan API key ini sebagai password di client OpenSubsonic.')}
+            </p>
+          </div>
+        </div>
+        <div className="settings-form">
+          {subsonic.data?.apiKey ? (
+            <>
+              <label>
+                {t('API key')}
+                <code className="api-key">{subsonic.data.apiKey}</code>
+              </label>
+              <div className="row-actions">
+                <button
+                  type="button"
+                  className="button button--soft"
+                  onClick={() => copySubsonicKey(subsonic.data!.apiKey!)}
+                >
+                  {t('Salin API key')}
+                </button>
+                <button
+                  type="button"
+                  className="button button--soft"
+                  onClick={() => void rotateSubsonicKey()}
+                  disabled={subsonicBusy}
+                >
+                  {t('Ganti API key')}
+                </button>
+                <button
+                  type="button"
+                  className="button button--ghost"
+                  onClick={() => void revokeSubsonicKey()}
+                  disabled={subsonicBusy}
+                >
+                  {t('Cabut')}
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="muted">
+                {t('Belum ada API key. Buat satu untuk menghubungkan client OpenSubsonic.')}
+              </p>
+              <button
+                type="button"
+                className="button button--primary"
+                onClick={() => void rotateSubsonicKey()}
+                disabled={subsonicBusy}
+              >
+                {t('Buat API key')}
+              </button>
+            </>
+          )}
+          <p className="muted settings-hint">
+            {t('URL server: {url}/rest', { url: window.location.origin })}
+          </p>
         </div>
       </section>
 

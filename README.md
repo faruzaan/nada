@@ -14,7 +14,7 @@
 [![PWA](https://img.shields.io/badge/PWA-ready-22D3EE?style=flat-square)](https://web.dev/progressive-web-apps)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com)
 
-[Bahasa Indonesia](README.id.md) · [Architecture](docs/architecture.md) · [Deployment](docs/deployment.md) · [API](docs/api.md) · [Desktop](docs/desktop.md)
+[Bahasa Indonesia](README.id.md) · [Architecture](docs/architecture.md) · [Deployment](docs/deployment.md) · [API](docs/api.md) · [Desktop](docs/desktop.md) · [Subsonic](docs/subsonic.md)
 
 </div>
 

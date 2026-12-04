@@ -6192,3 +6192,21 @@ select {
 .queue-item.is-dragging {
   opacity: 0.55;
 }
+
+.api-key {
+  display: block;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  word-break: break-all;
+}
+
+.settings-hint {
+  font-family: var(--font-mono);
+  font-size: 10px;
+}

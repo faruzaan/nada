@@ -18,6 +18,7 @@ import { createPlaybackRouter } from './routes/playback';
 import { createPlaylistsRouter } from './routes/playlists';
 import { createProfilesRouter } from './routes/profiles';
 import { createStatsRouter } from './routes/stats';
+import { createSubsonicRouter } from './routes/subsonic';
 import { errorHandler, HttpError } from './lib/errors';
 import type { Logger } from './lib/logger';
 import { tableCount } from './db';
@@ -76,6 +77,7 @@ export function createApp(deps: AppDependencies): Express {
   );
   app.use(compression());
   app.use(express.json({ limit: '1mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '1mb' }));
   app.use(cookieParser());
   app.use(attachUser(db));
 
@@ -117,6 +119,7 @@ export function createApp(deps: AppDependencies): Express {
   });
 
   app.use('/api/auth', createAuthRouter(db, config));
+  app.use(createSubsonicRouter(db, config, scanner));
 
   const api = express.Router();
   api.use(requireAuth);

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { randomBytes } from 'node:crypto';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import type { AppConfig } from '../config';
@@ -154,6 +155,41 @@ export function createAuthRouter(db: Db, config: AppConfig): Router {
           likedVisibility: body.likedVisibility,
         },
       });
+    }),
+  );
+
+  router.get(
+    '/subsonic-key',
+    requireAuth,
+    asyncHandler(async (req, res) => {
+      const row = db
+        .prepare('SELECT subsonic_api_key AS apiKey FROM users WHERE id = ?')
+        .get(req.user!.id) as { apiKey: string | null } | undefined;
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ apiKey: row?.apiKey ?? null });
+    }),
+  );
+
+  router.post(
+    '/subsonic-key',
+    requireAuth,
+    asyncHandler(async (req, res) => {
+      const apiKey = randomBytes(24).toString('base64url');
+      db.prepare('UPDATE users SET subsonic_api_key = ? WHERE id = ?').run(
+        apiKey,
+        req.user!.id,
+      );
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ apiKey });
+    }),
+  );
+
+  router.delete(
+    '/subsonic-key',
+    requireAuth,
+    asyncHandler(async (req, res) => {
+      db.prepare('UPDATE users SET subsonic_api_key = NULL WHERE id = ?').run(req.user!.id);
+      res.json({ ok: true });
     }),
   );
 

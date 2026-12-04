@@ -208,6 +208,12 @@ CREATE INDEX IF NOT EXISTS idx_playlist_members_user ON playlist_members(user_id
 
 migrations.push(schemaV4);
 
+const schemaV5 = `
+ALTER TABLE users ADD COLUMN subsonic_api_key TEXT;
+`;
+
+migrations.push(schemaV5);
+
 export function migrate(db: Database.Database): void {
   const current = Number(db.pragma('user_version', { simple: true }) ?? 0);
   for (let index = current; index < migrations.length; index += 1) {
