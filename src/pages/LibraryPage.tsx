@@ -53,6 +53,9 @@ export function LibraryPage() {
   const [params, setParams] = useSearchParams();
   const tab = (params.get('tab') as Tab | null) ?? 'albums';
   const genre = params.get('genre');
+  const year = params.get('year') ?? '';
+  const favoriteOnly = params.get('favorite') === '1';
+  const lyricsOnly = params.get('lyrics') === '1';
   const sort = params.get('sort') ?? (tab === 'songs' ? 'title' : 'recent');
   const online = useOnline();
   const { user } = useAuth();
@@ -71,6 +74,13 @@ export function LibraryPage() {
     else if (next === 'albums') nextParams.set('sort', 'recent');
     else if (next === 'artists') nextParams.set('sort', 'name');
     setParams(nextParams);
+  };
+
+  const setParam = (key: string, value: string | null) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next);
   };
 
   const albums = useInfiniteQuery({
@@ -102,10 +112,18 @@ export function LibraryPage() {
   });
 
   const songs = useInfiniteQuery({
-    queryKey: ['library-songs', sort],
+    queryKey: ['library-songs', sort, genre, year, favoriteOnly, lyricsOnly],
     queryFn: ({ pageParam }) =>
       api.get<Paginated<Track>>(
-        `/api/tracks${queryString({ sort, limit: 100, offset: pageParam })}`,
+        `/api/tracks${queryString({
+          sort,
+          genre,
+          year: year || undefined,
+          favorite: favoriteOnly ? 1 : undefined,
+          hasLyrics: lyricsOnly ? 1 : undefined,
+          limit: 100,
+          offset: pageParam,
+        })}`,
       ),
     initialPageParam: 0,
     getNextPageParam: (lastPage, pages) => {
@@ -113,6 +131,15 @@ export function LibraryPage() {
       return loaded < lastPage.total ? loaded : undefined;
     },
     enabled: online && tab === 'songs',
+  });
+
+  const genres = useQuery({
+    queryKey: ['genres'],
+    queryFn: () =>
+      api.get<{ items: { genre: string; albumCount: number; color: string | null }[] }>(
+        '/api/genres',
+      ),
+    enabled: online && (tab === 'songs' || tab === 'albums'),
   });
 
   const playlists = useQuery({
@@ -217,6 +244,53 @@ export function LibraryPage() {
           </button>
         ))}
       </div>
+
+      {(tab === 'songs' || tab === 'albums') && (
+        <div className="library-filters">
+          <select
+            value={genre ?? ''}
+            onChange={(event) => setParam('genre', event.target.value || null)}
+            aria-label={t('Genre')}
+          >
+            <option value="">{t('Semua genre')}</option>
+            {(genres.data?.items ?? []).map((item) => (
+              <option key={item.genre} value={item.genre}>
+                {item.genre}
+              </option>
+            ))}
+          </select>
+          {tab === 'songs' && (
+            <>
+              <input
+                className="library-filters__year"
+                value={year}
+                onChange={(event) => {
+                  const value = event.target.value.replace(/\D/g, '').slice(0, 4);
+                  setParam('year', value || null);
+                }}
+                placeholder={t('Tahun')}
+                inputMode="numeric"
+                maxLength={4}
+                aria-label={t('Tahun')}
+              />
+              <button
+                type="button"
+                className={`filter-chip ${favoriteOnly ? 'is-active' : ''}`}
+                onClick={() => setParam('favorite', favoriteOnly ? null : '1')}
+              >
+                {t('Favorit')}
+              </button>
+              <button
+                type="button"
+                className={`filter-chip ${lyricsOnly ? 'is-active' : ''}`}
+                onClick={() => setParam('lyrics', lyricsOnly ? null : '1')}
+              >
+                {t('Ada lirik')}
+              </button>
+            </>
+          )}
+        </div>
+      )}
 
       {genre && tab === 'albums' && (
         <div className="filter-chip-row">

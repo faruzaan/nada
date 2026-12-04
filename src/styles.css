@@ -6475,3 +6475,32 @@ select {
     display: none;
   }
 }
+
+.library-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.library-filters select,
+.library-filters input {
+  width: auto;
+  min-width: 130px;
+}
+
+.library-filters__year {
+  width: 90px !important;
+  min-width: 90px !important;
+}
+
+button.filter-chip {
+  border: 0;
+  cursor: pointer;
+}
+
+.filter-chip.is-active {
+  background: var(--text);
+  color: var(--bg);
+}

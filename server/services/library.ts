@@ -119,6 +119,14 @@ export interface ListOptions {
   offset: number;
 }
 
+export interface TrackListOptions extends ListOptions {
+  albumId?: number;
+  year?: number;
+  favorite?: boolean;
+  hasLyrics?: boolean;
+  ids?: number[];
+}
+
 export function listAlbums(db: Db, userId: number, options: ListOptions): { items: AlbumSummary[]; total: number } {
   const where: string[] = [];
   const filters: unknown[] = [];
@@ -192,7 +200,7 @@ export function getAlbumDetail(db: Db, userId: number, albumId: number): AlbumDe
 export function listTracks(
   db: Db,
   userId: number,
-  options: ListOptions & { albumId?: number; ids?: number[] },
+  options: TrackListOptions,
 ): { items: Track[]; total: number } {
   const where: string[] = [];
   const filters: unknown[] = [];
@@ -207,6 +215,23 @@ export function listTracks(
       ))`,
     );
     filters.push(options.artistId, options.artistId);
+  }
+  if (options.genre) {
+    where.push('al.genre LIKE ?');
+    filters.push(`%${options.genre}%`);
+  }
+  if (options.year) {
+    where.push('al.year = ?');
+    filters.push(options.year);
+  }
+  if (options.favorite) {
+    where.push(
+      `EXISTS (SELECT 1 FROM favorites f WHERE f.user_id = ? AND f.item_type = 'track' AND f.item_id = t.id)`,
+    );
+    filters.push(userId);
+  }
+  if (options.hasLyrics) {
+    where.push('t.lyrics_path IS NOT NULL');
   }
   if (options.q) {
     where.push('(t.title LIKE ? OR t.artist_name LIKE ? OR al.title LIKE ?)');

@@ -78,8 +78,15 @@ export function createLibraryRouter(db: Db, config: AppConfig): Router {
     asyncHandler(async (req, res) => {
       const result = listTracks(db, req.user!.id, {
         q: typeof req.query.q === 'string' ? req.query.q : undefined,
+        genre: typeof req.query.genre === 'string' ? req.query.genre : undefined,
         albumId: req.query.albumId ? parseId(String(req.query.albumId), 'albumId') : undefined,
         artistId: req.query.artistId ? parseId(String(req.query.artistId), 'artistId') : undefined,
+        year:
+          typeof req.query.year === 'string' && /^\d{4}$/.test(req.query.year)
+            ? Number(req.query.year)
+            : undefined,
+        favorite: req.query.favorite === '1' ? true : undefined,
+        hasLyrics: req.query.hasLyrics === '1' ? true : undefined,
         sort: typeof req.query.sort === 'string' ? req.query.sort : undefined,
         limit: parseLimit(req.query.limit, 100, 500),
         offset: parseOffset(req.query.offset),
