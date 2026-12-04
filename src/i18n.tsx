@@ -127,6 +127,13 @@ const EN: Record<string, string> = {
   'Sleep timer selesai': 'Sleep timer finished',
   'Simpan antrean': 'Save queue',
   'Subsonic API': 'Subsonic API',
+  'TV Mode': 'TV Mode',
+  'Pilih lagu dari perangkat lain untuk mulai.':
+    'Choose a song from another device to start.',
+  'Spasi: putar/jeda': 'Space: play/pause',
+  'Shift + panah: lagu berikutnya/sebelumnya': 'Shift + arrows: next/previous',
+  'L: lirik': 'L: lyrics',
+  'F: fullscreen': 'F: fullscreen',
   'Gunakan API key ini sebagai password di client OpenSubsonic.':
     'Use this API key as the password in OpenSubsonic clients.',
   'API key': 'API key',

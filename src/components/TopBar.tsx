@@ -6,6 +6,7 @@ import {
   MonitorSpeaker,
   Settings,
   Sparkles,
+  Tv,
   UserRound,
   WifiOff,
 } from 'lucide-react';
@@ -73,6 +74,11 @@ export function TopBar() {
       label: t('Car Mode'),
       icon: <Sparkles size={16} />,
       onSelect: () => navigate('/car'),
+    },
+    {
+      label: t('TV Mode'),
+      icon: <Tv size={16} />,
+      onSelect: () => navigate('/tv'),
     },
     {
       label: t('Keluar'),

@@ -20,6 +20,7 @@ import { ProfilePage } from './pages/ProfilePage';
 import { SearchPage } from './pages/SearchPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { StatsPage } from './pages/StatsPage';
+import { TvPage } from './pages/TvPage';
 
 export default function App() {
   const { locale } = useI18n();
@@ -32,6 +33,14 @@ export default function App() {
           element={
             <RequireAuth>
               <CarPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/tv"
+          element={
+            <RequireAuth>
+              <TvPage />
             </RequireAuth>
           }
         />
