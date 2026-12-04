@@ -177,6 +177,7 @@ export function createApp(deps: AppDependencies): Express {
             base.startsWith('favicon') ||
             base.startsWith('nada-icon') ||
             base.startsWith('nada-n') ||
+            base.startsWith('nada-serif') ||
             base.startsWith('nada-mark') ||
             base.startsWith('apple-touch-icon') ||
             base === 'reset-client.js' ||
