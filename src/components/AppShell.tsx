@@ -5,6 +5,7 @@ import { useRemote } from '../remote/store';
 import { sendRemoteCommand, type RemoteCommandType } from '../remote/commands';
 import { AddToPlaylistModal } from './AddToPlaylistModal';
 import { DesktopMini } from './DesktopMini';
+import { KeyboardHelp } from './KeyboardHelp';
 import { MiniPlayer, PlayerBar } from './PlayerBar';
 import { MobileNav } from './MobileNav';
 import { NowPlaying } from './NowPlaying';
@@ -22,7 +23,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
-function useKeyboardShortcuts() {
+function useKeyboardShortcuts(onHelp: () => void) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (isTypingTarget(event.target)) return;
@@ -51,6 +52,9 @@ function useKeyboardShortcuts() {
           send('volume', { volume: Math.max(0, (state?.volume ?? 0.85) - 0.05) });
         } else if (event.key.toLowerCase() === 'm') {
           send('mute');
+        } else if (event.key === '?') {
+          event.preventDefault();
+          onHelp();
         }
         return;
       }
@@ -74,11 +78,14 @@ function useKeyboardShortcuts() {
         player.setVolume(Math.max(0, player.volume - 0.05));
       } else if (event.key.toLowerCase() === 'm') {
         player.toggleMute();
+      } else if (event.key === '?') {
+        event.preventDefault();
+        onHelp();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [onHelp]);
 }
 
 function useDesktopMiniMode() {
@@ -110,7 +117,8 @@ function useDesktopMiniMode() {
 export function AppShell() {
   const rightPanel = usePlayer((state) => state.rightPanel);
   const mini = useDesktopMiniMode();
-  useKeyboardShortcuts();
+  const [helpOpen, setHelpOpen] = useState(false);
+  useKeyboardShortcuts(() => setHelpOpen(true));
 
   if (mini) return <DesktopMini />;
 
@@ -129,6 +137,7 @@ export function AppShell() {
       <MobileNav />
       <NowPlaying />
       <AddToPlaylistModal />
+      <KeyboardHelp open={helpOpen} onClose={() => setHelpOpen(false)} />
     </div>
   );
 }
