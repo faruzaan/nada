@@ -72,6 +72,7 @@ export function mapTrack(row: Row): Track {
     color: nullableStr(row.color),
     isFavorite: bool(row.isFavorite),
     hasLyrics: bool(row.hasLyrics),
+    rating: num(row.rating),
     playCount: num(row.playCount),
     lastPlayedAt: nullableStr(row.lastPlayedAt),
   };
@@ -97,6 +98,7 @@ const TRACK_FIELDS = `
     WHERE f.user_id = ? AND f.item_type = 'track' AND f.item_id = t.id
   ) AS isFavorite,
   (t.lyrics_path IS NOT NULL) AS hasLyrics,
+  COALESCE(tr.rating, 0) AS rating,
   COALESCE(ts.play_count, 0) AS playCount,
   ts.last_played_at AS lastPlayedAt
 `;
@@ -105,6 +107,7 @@ const TRACK_JOINS = `
   FROM tracks t
   JOIN albums al ON al.id = t.album_id
   LEFT JOIN track_stats ts ON ts.track_id = t.id AND ts.user_id = ?
+  LEFT JOIN track_ratings tr ON tr.track_id = t.id AND tr.user_id = ?
 `;
 
 export interface ListOptions {
@@ -170,7 +173,7 @@ export function getAlbumTracks(db: Db, userId: number, albumId: number): Track[]
        ORDER BY COALESCE(t.disc_no, 1), CASE WHEN t.track_no IS NULL THEN 1 ELSE 0 END,
                 t.track_no, t.sort_title COLLATE NOCASE`,
     )
-    .all(userId, userId, albumId) as Row[];
+    .all(userId, userId, userId, albumId) as Row[];
   return rows.map(mapTrack);
 }
 
@@ -227,7 +230,7 @@ export function listTracks(
       `SELECT ${TRACK_FIELDS} ${TRACK_JOINS} ${whereSql}
        ORDER BY ${sortSql} LIMIT ? OFFSET ?`,
     )
-    .all(userId, userId, ...filters, options.limit, options.offset) as Row[];
+    .all(userId, userId, userId, ...filters, options.limit, options.offset) as Row[];
   const total = db
     .prepare(`SELECT COUNT(*) AS count FROM tracks t JOIN albums al ON al.id = t.album_id ${whereSql}`)
     .get(...filters) as { count: number };
@@ -237,7 +240,7 @@ export function listTracks(
 export function getTrack(db: Db, userId: number, trackId: number): Track | null {
   const row = db
     .prepare(`SELECT ${TRACK_FIELDS} ${TRACK_JOINS} WHERE t.id = ?`)
-    .get(userId, userId, trackId) as Row | undefined;
+    .get(userId, userId, userId, trackId) as Row | undefined;
   return row ? mapTrack(row) : null;
 }
 
@@ -248,7 +251,7 @@ export function getTracksByIds(db: Db, userId: number, ids: number[]): Track[] {
     .prepare(
       `SELECT ${TRACK_FIELDS} ${TRACK_JOINS} WHERE t.id IN (${placeholders})`,
     )
-    .all(userId, userId, ...ids) as Row[];
+    .all(userId, userId, userId, ...ids) as Row[];
   const byId = new Map(rows.map((row) => [num(row.id), mapTrack(row)]));
   return ids.map((id) => byId.get(id)).filter((track): track is Track => Boolean(track));
 }
@@ -431,7 +434,7 @@ export function getArtist(db: Db, userId: number, artistId: number): ArtistDetai
        ORDER BY COALESCE(ts.play_count, 0) DESC, t.sort_title COLLATE NOCASE
        LIMIT 10`,
     )
-    .all(userId, userId, artistId, artistId) as Row[];
+    .all(userId, userId, userId, artistId, artistId) as Row[];
   const albums = listAlbums(db, userId, { artistId, limit: 100, offset: 0 }).items;
   const appearsOnRows = db
     .prepare(
@@ -587,7 +590,7 @@ export function getPlaylist(db: Db, userId: number, playlistId: number): Playlis
        WHERE pi.playlist_id = ?
        ORDER BY pi.position ASC`,
     )
-    .all(userId, userId, playlistId, playlistId) as Row[];
+    .all(userId, userId, userId, playlistId, playlistId) as Row[];
 
   const summary: PlaylistSummary = {
     id: num(row.id),
@@ -629,14 +632,14 @@ export function getHome(db: Db, userId: number): HomeData {
        WHERE ts.last_played_at IS NOT NULL
        ORDER BY ts.last_played_at DESC LIMIT 12`,
     )
-    .all(userId, userId) as Row[];
+    .all(userId, userId, userId) as Row[];
   const mostPlayedRows = db
     .prepare(
       `SELECT ${TRACK_FIELDS} ${TRACK_JOINS}
        WHERE ts.play_count > 0
        ORDER BY ts.play_count DESC, ts.last_played_at DESC LIMIT 10`,
     )
-    .all(userId, userId) as Row[];
+    .all(userId, userId, userId) as Row[];
   const recentlyAdded = listAlbums(db, userId, { sort: 'recent', limit: 12, offset: 0 }).items;
   const discoverRows = db
     .prepare(
@@ -691,7 +694,7 @@ export function search(db: Db, userId: number, query: string): SearchResults {
            WHERE tracks_fts MATCH ?
            ORDER BY rank LIMIT 20`,
         )
-        .all(userId, userId, match) as Row[]).map(mapTrack)
+        .all(userId, userId, userId, match) as Row[]).map(mapTrack)
     : [];
 
   const like = `%${trimmed}%`;

@@ -39,6 +39,7 @@ export interface Track {
   color: string | null;
   isFavorite: boolean;
   hasLyrics: boolean;
+  rating?: number;
   playCount?: number;
   lastPlayedAt?: string | null;
 }

@@ -126,6 +126,9 @@ const EN: Record<string, string> = {
   'Matikan sleep timer': 'Turn off sleep timer',
   'Sleep timer selesai': 'Sleep timer finished',
   'Simpan antrean': 'Save queue',
+  Rating: 'Rating',
+  'Beri rating {count}': 'Rate {count}',
+  'Gagal memberi rating': 'Failed to rate track',
   'Subsonic API': 'Subsonic API',
   'TV Mode': 'TV Mode',
   'Pilih lagu dari perangkat lain untuk mulai.':

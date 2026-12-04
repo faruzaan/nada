@@ -214,6 +214,20 @@ ALTER TABLE users ADD COLUMN subsonic_api_key TEXT;
 
 migrations.push(schemaV5);
 
+const schemaV6 = `
+CREATE TABLE IF NOT EXISTS track_ratings (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  track_id INTEGER NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
+  rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, track_id)
+);
+CREATE INDEX IF NOT EXISTS idx_track_ratings_track ON track_ratings(track_id);
+`;
+
+migrations.push(schemaV6);
+
 export function migrate(db: Database.Database): void {
   const current = Number(db.pragma('user_version', { simple: true }) ?? 0);
   for (let index = current; index < migrations.length; index += 1) {

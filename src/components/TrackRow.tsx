@@ -19,6 +19,7 @@ import { useUI } from '../ui/ui';
 import { Cover } from './Cover';
 import { FavoriteButton } from './FavoriteButton';
 import { Menu, type MenuItem } from './Menu';
+import { StarRating } from './StarRating';
 
 interface TrackRowProps {
   track: Track;
@@ -173,7 +174,14 @@ export function TrackRow({
           )}
         </div>
       </div>
-      <div className="track-row__duration">{formatDuration(track.durationMs)}</div>
+      <div className="track-row__aside">
+        <StarRating
+          trackId={track.id}
+          rating={track.rating ?? 0}
+          className="track-row__rating"
+        />
+        <div className="track-row__duration">{formatDuration(track.durationMs)}</div>
+      </div>
       <FavoriteButton
         type="track"
         id={track.id}

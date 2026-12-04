@@ -6437,3 +6437,41 @@ select {
     display: none;
   }
 }
+
+/* Track ratings */
+.star-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  color: var(--faint);
+}
+
+.star-rating button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.star-rating button.is-active {
+  color: #fbbf24;
+}
+
+.star-rating button:disabled {
+  opacity: 0.7;
+}
+
+.track-row__aside {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 720px) {
+  .track-row__aside {
+    display: none;
+  }
+}

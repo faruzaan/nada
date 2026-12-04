@@ -27,6 +27,7 @@ import { LyricsPanel } from './LyricsPanel';
 import { Menu } from './Menu';
 import { QueueList } from './QueueList';
 import { RemoteQueueList } from './RemoteQueueList';
+import { StarRating } from './StarRating';
 
 type Tab = 'now' | 'lyrics' | 'queue';
 
@@ -247,6 +248,7 @@ export function NowPlaying() {
               </div>
             </div>
             <FavoriteButton type="track" id={track.id} isFavorite={track.isFavorite} size={22} />
+            <StarRating trackId={track.id} rating={track.rating ?? 0} size={18} />
           </div>
 
           <div className="now-playing__progress">
