@@ -51,8 +51,8 @@ TAURI_SIGNING_PRIVATE_KEY_PASSWORD=...
 Push a tag:
 
 ```bash
-git tag v0.2.4
-git push origin v0.2.4
+git tag v0.2.5
+git push origin v0.2.5
 ```
 
 The `Desktop` GitHub Actions workflow builds the Windows NSIS/MSI bundles and

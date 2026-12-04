@@ -44,8 +44,8 @@ npm run desktop:build
 Artifacts:
 
 ```text
-src-tauri/target/release/bundle/nsis/Nada_0.2.2_x64-setup.exe
-src-tauri/target/release/bundle/msi/Nada_0.2.2_x64_en-US.msi
+src-tauri/target/release/bundle/nsis/Nada_0.2.5_x64-setup.exe
+src-tauri/target/release/bundle/msi/Nada_0.2.5_x64_en-US.msi
 ```
 
 ## Release via GitHub Actions
@@ -58,11 +58,11 @@ Workflow: `.github/workflows/desktop.yml`
 2. Bump version di `src-tauri/tauri.conf.json` dan `src-tauri/Cargo.toml`.
 3. Push tag:
    ```bash
-   git tag v0.2.4
-   git push origin v0.2.4
+   git tag v0.2.5
+   git push origin v0.2.5
    ```
-4. GitHub Actions membuild NSIS + MSI, lalu upload ke draft release.
-5. Publish release setelah smoke test.
+4. GitHub Actions membuild NSIS + MSI, lalu publish GitHub Release.
+5. Auto-update membaca `latest.json` dari release terbaru.
 
 `createUpdaterArtifacts: true` membuat `latest.json`; updater endpoint:
 
@@ -95,6 +95,28 @@ Common causes:
   only logged.
 - `window-state` restores a hidden window. Nada explicitly shows and focuses
   the window during setup.
+
+### Taskbar icon still shows the old logo
+
+Windows caches shortcut and taskbar icons. After installing a new version:
+
+1. Unpin Nada from the taskbar.
+2. Close Nada completely (tray → Quit).
+3. Refresh the Windows icon cache:
+
+   ```powershell
+   ie4uinit.exe -show
+   taskkill /f /im explorer.exe
+   del /a "%LocalAppData%\IconCache.db"
+   del /a "%LocalAppData%\Microsoft\Windows\Explorer\iconcache*"
+   start explorer.exe
+   ```
+
+4. Open Nada from the Start menu or installer shortcut, then pin it again.
+
+If the icon is still old after that, reboot Windows once. The executable icon is
+embedded at build time, so the installed version must be the one that contains
+the new `src-tauri/icons/icon.ico`.
 
 ## Notes
 

@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (contoh: v0.2.4)"
+        description: "Release tag (contoh: v0.2.5)"
         required: true
-        default: "v0.2.4"
+        default: "v0.2.5"
 
 permissions:
   contents: write
@@ -36,6 +36,9 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: "src-tauri -> target"
+          # Bust the Windows resource cache whenever the icon or bundle config
+          # changes, otherwise the executable can keep an older embedded icon.
+          key: ${{ hashFiles('src-tauri/icons/**', 'src-tauri/tauri.conf.json') }}
 
       - name: Build Windows bundles
         uses: tauri-apps/tauri-action@v0
@@ -54,5 +57,6 @@ jobs:
             - Global media shortcuts
             - Mini Player (Ctrl+Shift+M)
             - Automatic updates
-          releaseDraft: true
+            - Refreshed serif N taskbar, tray, and installer icon
+          releaseDraft: false
           prerelease: false
