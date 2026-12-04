@@ -39,7 +39,7 @@ So I built Nada around a few rules:
 | Library | Scans the music folder, reads tags and embedded covers, indexes search with SQLite FTS5 |
 | Playback | Persistent player, queue, shuffle/repeat, seek, volume, sleep timer, Media Session |
 | Radio | Sonic similarity from AudioMuse, blended with genre/artist and discovery |
-| Insights | Listening stats, Nada Wrapped, Daily Mix, and smart shuffle |
+| Insights | Story-style Nada Wrapped, listening stats, Daily Mix, and smart shuffle |
 | Social | Public profiles, share links, collaborative playlists, public/private Liked Songs |
 | Playlists | Smart auto-add by playlist title, folders, and per-playlist auto-add toggle |
 | Jam | Group session where guests add songs and control the host playback |

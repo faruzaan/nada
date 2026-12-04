@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { BarChart3, Clock3, Disc3, Music2, Play, UserRound } from 'lucide-react';
+import { BarChart3, Clock3, Disc3, Music2, Play, Sparkles, UserRound } from 'lucide-react';
 import type { ListeningStats, Track } from '../../shared/types';
 import { api } from '../api';
 import { useI18n } from '../i18n';
@@ -151,19 +151,27 @@ export function StatsPage() {
               })}
             </p>
           </div>
-          {stats.availableYears.length > 0 && (
-            <select
-              className="stats-year"
-              value={stats.year}
-              onChange={(event) => setYear(Number(event.target.value))}
+          <div className="stats-hero__actions">
+            <Link
+              to={`/wrapped?year=${stats.year}`}
+              className="button button--primary"
             >
-              {stats.availableYears.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          )}
+              <Sparkles size={16} /> {t('Buka Wrapped')}
+            </Link>
+            {stats.availableYears.length > 0 && (
+              <select
+                className="stats-year"
+                value={stats.year}
+                onChange={(event) => setYear(Number(event.target.value))}
+              >
+                {stats.availableYears.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
         </div>
         <div className="stats-cards">
           <div className="stat-card">

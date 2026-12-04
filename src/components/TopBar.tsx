@@ -6,6 +6,7 @@ import {
   MonitorSpeaker,
   Settings,
   Sparkles,
+  Trophy,
   Tv,
   UserRound,
   Users,
@@ -25,6 +26,7 @@ const TITLES: Record<string, string> = {
   '/liked': 'Liked Songs',
   '/downloads': 'Downloads',
   '/stats': 'Statistik',
+  '/wrapped': 'Wrapped',
   '/jam': 'Jam',
   '/settings': 'Pengaturan',
   '/car': 'Car Mode',
@@ -71,6 +73,11 @@ export function TopBar() {
       label: t('Pengaturan'),
       icon: <Settings size={16} />,
       onSelect: () => navigate('/settings'),
+    },
+    {
+      label: t('Wrapped'),
+      icon: <Trophy size={16} />,
+      onSelect: () => navigate('/wrapped'),
     },
     {
       label: t('Car Mode'),

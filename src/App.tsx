@@ -23,6 +23,7 @@ import { SearchPage } from './pages/SearchPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { StatsPage } from './pages/StatsPage';
 import { TvPage } from './pages/TvPage';
+import { WrappedPage } from './pages/WrappedPage';
 
 export default function App() {
   const { locale } = useI18n();
@@ -43,6 +44,14 @@ export default function App() {
           element={
             <RequireAuth>
               <TvPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/wrapped"
+          element={
+            <RequireAuth>
+              <WrappedPage />
             </RequireAuth>
           }
         />

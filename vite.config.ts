@@ -27,10 +27,10 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         icons: [
-          { src: '/icons/nada-serif-192.png?v=0.1.20', sizes: '192x192', type: 'image/png' },
-          { src: '/icons/nada-serif-512.png?v=0.1.20', sizes: '512x512', type: 'image/png' },
+          { src: '/icons/nada-serif-192.png?v=0.1.21', sizes: '192x192', type: 'image/png' },
+          { src: '/icons/nada-serif-512.png?v=0.1.21', sizes: '512x512', type: 'image/png' },
           {
-            src: '/icons/nada-serif-maskable-512.png?v=0.1.20',
+            src: '/icons/nada-serif-maskable-512.png?v=0.1.21',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',
