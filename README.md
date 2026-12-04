@@ -41,6 +41,8 @@ So I built Nada around a few rules:
 | Radio | Sonic similarity from AudioMuse, blended with genre/artist and discovery |
 | Insights | Listening stats, Nada Wrapped, Daily Mix, and smart shuffle |
 | Social | Public profiles, share links, collaborative playlists, public/private Liked Songs |
+| Jam | Group session where guests add songs and control the host playback |
+| Admin tools | Upload/manage music files and detect duplicate tracks |
 | Interop | OpenSubsonic API with per-user API keys for third-party clients |
 | Library | Ratings, advanced filters, playlist folders, and offline downloads |
 | TV Mode | Large-screen playback UI with lyrics and remote-control support |
