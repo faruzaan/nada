@@ -5799,3 +5799,121 @@ select {
 .liked-visibility:disabled {
   opacity: 0.5;
 }
+
+/* Public profile */
+.profile-hero {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  padding: 34px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(600px 260px at 0% 0%, rgba(124, 58, 237, 0.16), transparent 70%),
+    var(--surface);
+}
+
+.profile-hero--loading {
+  opacity: 0.8;
+}
+
+.profile-hero__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 112px;
+  height: 112px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #a78bfa, #7c3aed 55%, #22d3ee);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 48px;
+  font-weight: 600;
+  box-shadow: 0 18px 48px rgba(124, 58, 237, 0.35);
+}
+
+.profile-hero__info {
+  min-width: 0;
+}
+
+.profile-hero__info h1 {
+  margin-top: 4px;
+  font-size: clamp(36px, 6vw, 64px);
+}
+
+.profile-hero__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.profile-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.profile-liked-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 440px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.profile-liked-card:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-3);
+}
+
+.profile-liked-card__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(124, 58, 237, 0.95), rgba(34, 211, 238, 0.8));
+  color: #fff;
+}
+
+.profile-liked-card strong,
+.profile-liked-card small {
+  display: block;
+}
+
+.profile-liked-card strong {
+  font-size: 14px;
+}
+
+.profile-liked-card small {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+@media (max-width: 720px) {
+  .profile-hero {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 24px;
+  }
+
+  .profile-hero__avatar {
+    width: 82px;
+    height: 82px;
+    font-size: 36px;
+  }
+}

@@ -16,6 +16,7 @@ import { LikedPage } from './pages/LikedPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PlaylistPage } from './pages/PlaylistPage';
+import { ProfilePage } from './pages/ProfilePage';
 import { SearchPage } from './pages/SearchPage';
 import { SettingsPage } from './pages/SettingsPage';
 
@@ -46,6 +47,7 @@ export default function App() {
           <Route path="/album/:id" element={<AlbumPage />} />
           <Route path="/artist/:id" element={<ArtistPage />} />
           <Route path="/playlist/:id" element={<PlaylistPage />} />
+          <Route path="/u/:username" element={<ProfilePage />} />
           <Route path="/liked" element={<LikedPage />} />
           <Route path="/liked/:userId" element={<LikedPage />} />
           <Route path="/downloads" element={<DownloadsPage />} />

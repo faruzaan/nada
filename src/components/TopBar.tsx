@@ -52,10 +52,17 @@ export function TopBar() {
             ? 'Playlist (singular)'
             : location.pathname.startsWith('/liked/')
               ? 'Liked Songs'
-              : 'Nada'),
+              : location.pathname.startsWith('/u/')
+                ? 'Profil'
+                : 'Nada'),
   );
 
   const items: MenuItem[] = [
+    {
+      label: t('Profil'),
+      icon: <UserRound size={16} />,
+      onSelect: () => navigate(`/u/${user?.username ?? ''}`),
+    },
     {
       label: t('Pengaturan'),
       icon: <Settings size={16} />,

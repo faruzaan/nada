@@ -2,13 +2,14 @@ import { t } from '../i18n';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Globe2, Heart, Lock, Play, Shuffle } from 'lucide-react';
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import type { Track, User, Visibility } from '../../shared/types';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { Cover } from '../components/Cover';
 import { EmptyState } from '../components/EmptyState';
 import { PlayButton } from '../components/PlayButton';
+import { ShareButton } from '../components/ShareButton';
 import { RowSkeleton } from '../components/Skeleton';
 import { TrackList } from '../components/TrackList';
 import { formatLongDuration } from '../lib/display';
@@ -160,7 +161,16 @@ export function LikedPage() {
         <div className="liked-hero__info">
           <span className="eyebrow">{isOwn ? t('Playlist') : t('Playlist publik')}</span>
           <h1>{t('Liked Songs')}</h1>
-          {!isOwn && <p className="muted">{t('Oleh {name}', { name: ownerName ?? '' })}</p>}
+          {!isOwn && (
+            <p className="muted">
+              {t('Oleh {name}', { name: ownerName ?? '' })}{' '}
+              {ownerName && (
+                <Link to={`/u/${encodeURIComponent(ownerName)}`} className="link-subtle">
+                  {t('Lihat profil')}
+                </Link>
+              )}
+            </p>
+          )}
           <div className="liked-hero__meta">
             <span>{t('{count} lagu', { count: tracks.length })}</span>
             <span>{formatLongDuration(duration)}</span>
@@ -190,6 +200,9 @@ export function LikedPage() {
               >
                 <Play size={16} /> {t('Putar semua')}
               </button>
+            )}
+            {isOwn && visibility === 'public' && user && (
+              <ShareButton path={`/liked/${user.id}`} />
             )}
           </div>
         </div>

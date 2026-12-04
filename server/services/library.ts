@@ -457,10 +457,30 @@ export function getArtist(db: Db, userId: number, artistId: number): ArtistDetai
 export function listPlaylists(
   db: Db,
   userId: number,
-  options: { limit?: number; offset?: number; includeAll?: boolean } = {},
+  options: {
+    limit?: number;
+    offset?: number;
+    includeAll?: boolean;
+    publicOnly?: boolean;
+    ownerId?: number;
+  } = {},
 ): PlaylistSummary[] {
   const limit = options.limit ?? 100;
   const offset = options.offset ?? 0;
+  let where: string;
+  let params: unknown[];
+  if (options.ownerId !== undefined) {
+    where = options.publicOnly
+      ? 'p.owner_id = ? AND p.is_shared = 1'
+      : 'p.owner_id = ?';
+    params = [options.ownerId, limit, offset];
+  } else if (options.publicOnly) {
+    where = 'p.is_shared = 1';
+    params = [limit, offset];
+  } else {
+    where = '(p.is_shared = 1 OR p.owner_id = ?)';
+    params = [userId, limit, offset];
+  }
   const rows = db
     .prepare(
       `SELECT p.id, p.name, p.description, p.owner_id AS ownerId, u.username AS ownerName,
@@ -484,12 +504,12 @@ export function listPlaylists(
        LEFT JOIN users u ON u.id = p.owner_id
        LEFT JOIN playlist_items pi ON pi.playlist_id = p.id
        LEFT JOIN tracks t ON t.id = pi.track_id
-       WHERE p.is_shared = 1 OR p.owner_id = ?
+       WHERE ${where}
        GROUP BY p.id
        ORDER BY p.updated_at DESC
        LIMIT ? OFFSET ?`,
     )
-    .all(userId, limit, offset) as Row[];
+    .all(...params) as Row[];
   return rows.map((row) => ({
     id: num(row.id),
     name: str(row.name),

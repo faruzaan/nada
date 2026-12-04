@@ -40,6 +40,7 @@ import { EmptyState } from '../components/EmptyState';
 import { Menu } from '../components/Menu';
 import { Modal } from '../components/Modal';
 import { PlayButton } from '../components/PlayButton';
+import { ShareButton } from '../components/ShareButton';
 import { Skeleton } from '../components/Skeleton';
 import { TrackRow } from '../components/TrackRow';
 import { formatLongDuration } from '../lib/display';
@@ -412,7 +413,11 @@ export function PlaylistPage() {
           <h1>{playlist.name}</h1>
           {playlist.description && <p className="playlist-hero__description">{playlist.description}</p>}
           <div className="playlist-hero__meta">
-            {playlist.ownerName && <span>{playlist.ownerName}</span>}
+            {playlist.ownerName && (
+              <Link to={`/u/${encodeURIComponent(playlist.ownerName)}`} className="link-subtle">
+                {playlist.ownerName}
+              </Link>
+            )}
             <span>{t('{count} lagu', { count: playlist.trackCount })}</span>
             <span>{formatLongDuration(playlist.durationMs)}</span>
             {!online && <span className="offline-pill">{t('Offline')}</span>}
@@ -430,6 +435,9 @@ export function PlaylistPage() {
               <Shuffle size={17} /> {t('Acak')}
             </button>
             <DownloadButton type="playlist" id={playlistId} />
+            {playlist.visibility === 'public' && (
+              <ShareButton path={`/playlist/${playlist.id}`} />
+            )}
             {canEdit && (
               <>
                 <button
