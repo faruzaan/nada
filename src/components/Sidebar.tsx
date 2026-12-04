@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  BarChart3,
   Download,
   Heart,
   Home,
@@ -94,6 +95,10 @@ export function Sidebar() {
         <NavLink to="/downloads" className={navClass}>
           <Download size={18} />
           <span>{t('Downloads')}</span>
+        </NavLink>
+        <NavLink to="/stats" className={navClass}>
+          <BarChart3 size={18} />
+          <span>{t('Statistik')}</span>
         </NavLink>
         <NavLink to="/car" className={navClass}>
           <Sparkles size={18} />

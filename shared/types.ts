@@ -177,6 +177,25 @@ export interface AdminStats {
   enrichment: EnrichmentStatus;
 }
 
+export interface ListeningStatTotals {
+  plays: number;
+  durationMs: number;
+  uniqueTracks: number;
+  uniqueArtists: number;
+  uniqueAlbums: number;
+}
+
+export interface ListeningStats {
+  year: number;
+  availableYears: number[];
+  totals: ListeningStatTotals;
+  topTracks: Array<{ track: Track; plays: number; durationMs: number }>;
+  topAlbums: Array<{ album: AlbumSummary; plays: number; durationMs: number }>;
+  topArtists: Array<{ artist: ArtistSummary; plays: number; durationMs: number }>;
+  monthly: Array<{ month: number; plays: number; durationMs: number }>;
+  topGenre: string | null;
+}
+
 export interface AuthResponse {
   user: User;
 }

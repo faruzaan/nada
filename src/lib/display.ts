@@ -1,6 +1,16 @@
-import { formatDuration, formatLongDuration } from '../../shared/format';
+import { formatDuration, formatLongDuration as formatLongDurationBase } from '../../shared/format';
+import { getLocale } from '../i18n';
 
-export { formatDuration, formatLongDuration };
+export { formatDuration };
+
+export function formatLongDuration(ms: number): string {
+  if (getLocale() !== 'en') return formatLongDurationBase(ms);
+  const totalMinutes = Math.round(ms / 60000);
+  if (totalMinutes < 60) return `${totalMinutes} min`;
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return minutes ? `${hours} hr ${minutes} min` : `${hours} hr`;
+}
 
 export function initials(value: string): string {
   const parts = value

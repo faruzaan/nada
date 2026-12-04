@@ -19,6 +19,7 @@ import { PlaylistPage } from './pages/PlaylistPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { SearchPage } from './pages/SearchPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { StatsPage } from './pages/StatsPage';
 
 export default function App() {
   const { locale } = useI18n();
@@ -51,6 +52,7 @@ export default function App() {
           <Route path="/liked" element={<LikedPage />} />
           <Route path="/liked/:userId" element={<LikedPage />} />
           <Route path="/downloads" element={<DownloadsPage />} />
+          <Route path="/stats" element={<StatsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

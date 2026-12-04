@@ -367,6 +367,27 @@ const EN: Record<string, string> = {
   'Public — semua user': 'Public — all users',
   'Public liked songs': 'Public liked songs',
   Collab: 'Collab',
+  Statistik: 'Statistics',
+  'Statistik butuh koneksi': 'Statistics need a connection',
+  'Buka Nada online untuk melihat statistik mendengarkan.':
+    'Go online to see your listening statistics.',
+  'Nada Wrapped': 'Nada Wrapped',
+  'Gagal memuat statistik': 'Failed to load statistics',
+  'Belum ada riwayat mendengarkan untuk tahun ini.':
+    'No listening history for this year yet.',
+  'Belum ada statistik': 'No statistics yet',
+  'Putar beberapa lagu dan kembali lagi nanti.': 'Play some songs and come back later.',
+  '{minutes} menit · {plays} putaran · {tracks} lagu unik':
+    '{minutes} minutes · {plays} plays · {tracks} unique songs',
+  menit: 'minutes',
+  putaran: 'plays',
+  'lagu unik': 'unique songs',
+  'genre teratas': 'top genre',
+  'Aktivitas bulanan': 'Monthly activity',
+  'Lagu teratas': 'Top songs',
+  'Album teratas': 'Top albums',
+  'Artist teratas': 'Top artists',
+  '{count} putaran': '{count} plays',
   Kolaborator: 'Collaborators',
   'Kolaborator ditambahkan': 'Collaborator added',
   'Gagal menambah kolaborator': 'Failed to add collaborator',
@@ -528,6 +549,10 @@ function interpolate(template: string, vars?: Record<string, string | number>) {
 export function t(text: string, vars?: Record<string, string | number>): string {
   const template = activeLocale === 'en' ? (EN[text] ?? text) : text;
   return interpolate(template, vars);
+}
+
+export function getLocale(): Locale {
+  return activeLocale;
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {

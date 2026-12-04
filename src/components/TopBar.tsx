@@ -22,6 +22,7 @@ const TITLES: Record<string, string> = {
   '/library': 'Koleksi',
   '/liked': 'Liked Songs',
   '/downloads': 'Downloads',
+  '/stats': 'Statistik',
   '/settings': 'Pengaturan',
   '/car': 'Car Mode',
 };

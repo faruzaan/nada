@@ -17,6 +17,7 @@ import { createLibraryRouter } from './routes/library';
 import { createPlaybackRouter } from './routes/playback';
 import { createPlaylistsRouter } from './routes/playlists';
 import { createProfilesRouter } from './routes/profiles';
+import { createStatsRouter } from './routes/stats';
 import { errorHandler, HttpError } from './lib/errors';
 import type { Logger } from './lib/logger';
 import { tableCount } from './db';
@@ -125,6 +126,7 @@ export function createApp(deps: AppDependencies): Express {
   api.use(createFavoritesRouter(db));
   api.use(createPlaylistsRouter(db));
   api.use(createProfilesRouter(db));
+  api.use(createStatsRouter(db));
   api.use(createDevicesRouter(devices));
   api.use('/admin', requireAdmin, createAdminRouter(db, config, scanner, enricher));
   api.use((_req, res) => {
