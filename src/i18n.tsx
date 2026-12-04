@@ -153,6 +153,9 @@ const EN: Record<string, string> = {
   'Gagal memberi rating': 'Failed to rate track',
   'Subsonic API': 'Subsonic API',
   'Upload musik': 'Upload music',
+  'Manage music': 'Manage music',
+  '{count} file upload': '{count} uploaded files',
+  'Belum discan': 'Not scanned yet',
   'Duplicate tracks': 'Duplicate tracks',
   'Temukan lagu yang sama di beberapa album atau folder.':
     'Find the same song across multiple albums or folders.',

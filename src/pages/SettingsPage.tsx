@@ -19,7 +19,13 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
-import type { AdminStats, DuplicateGroup, User, Visibility } from '../../shared/types';
+import type {
+  AdminStats,
+  DuplicateGroup,
+  UploadFileItem,
+  User,
+  Visibility,
+} from '../../shared/types';
 import { APP_VERSION } from '../../shared/version';
 import { api } from '../api';
 import { useAuth } from '../auth';
@@ -39,15 +45,6 @@ interface AdminUser {
   lastLoginAt: string | null;
 }
 
-interface UploadItem {
-  id: number;
-  title: string;
-  artistName: string;
-  albumTitle: string;
-  filePath: string;
-  fileSize: number;
-  addedAt: string;
-}
 
 function StatCard({ label, value, icon }: { label: string; value: string; icon: React.ReactNode }) {
   return (
@@ -101,7 +98,7 @@ export function SettingsPage() {
   });
   const uploads = useQuery({
     queryKey: ['admin-uploads'],
-    queryFn: () => api.get<{ items: UploadItem[] }>('/api/admin/uploads'),
+    queryFn: () => api.get<{ items: UploadFileItem[] }>('/api/admin/uploads'),
     enabled: Boolean(isAdmin && online),
     refetchInterval: isAdmin ? 3000 : false,
   });
@@ -221,7 +218,7 @@ export function SettingsPage() {
     }
   }
 
-  async function deleteUpload(item: UploadItem) {
+  async function deleteUpload(item: UploadFileItem) {
     if (!window.confirm(t('Hapus file upload {name}?', { name: item.title }))) return;
     try {
       await api.delete(`/api/admin/uploads/${item.id}`);
@@ -589,7 +586,7 @@ export function SettingsPage() {
                 <UploadCloud size={20} />
               </div>
               <div>
-                <h2>{t('Upload musik')}</h2>
+                <h2>{t('Manage music')}</h2>
                 <p className="muted">
                   {t('Hanya admin yang bisa mengunggah dan menghapus file.')}
                 </p>
@@ -608,24 +605,35 @@ export function SettingsPage() {
                 />
               </label>
               {uploadBusy && <p className="muted">{t('Mengunggah…')}</p>}
+              <div className="upload-summary">
+                <span>{t('{count} file upload', { count: uploads.data?.items.length ?? 0 })}</span>
+                <button
+                  type="button"
+                  className="button button--ghost button--small"
+                  onClick={() => void uploads.refetch()}
+                >
+                  {t('Refresh')}
+                </button>
+              </div>
               {uploads.data?.items.length ? (
                 <div className="upload-list">
                   {uploads.data.items.map((item) => (
                     <div className="upload-row" key={item.id}>
                       <div className="upload-row__meta">
-                        <strong>{item.title}</strong>
+                        <strong>{item.title || item.originalName}</strong>
                         <small>
-                          {item.artistName} · {item.albumTitle}
+                          {item.artistName ?? t('Belum discan')}
+                          {item.albumTitle ? ` · ${item.albumTitle}` : ''} ·{' '}
+                          {new Date(item.createdAt).toLocaleDateString()}
                         </small>
                       </div>
                       <span className="upload-row__size">{formatBytes(item.fileSize)}</span>
                       <button
                         type="button"
-                        className="icon-button icon-button--small"
+                        className="button button--ghost button--small"
                         onClick={() => void deleteUpload(item)}
-                        aria-label={t('Hapus {name}', { name: item.title })}
                       >
-                        <Trash2 size={15} />
+                        <Trash2 size={15} /> {t('Hapus')}
                       </button>
                     </div>
                   ))}

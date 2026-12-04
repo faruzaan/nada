@@ -242,6 +242,20 @@ ALTER TABLE playlists ADD COLUMN folder_id INTEGER REFERENCES playlist_folders(i
 
 migrations.push(schemaV7);
 
+const schemaV8 = `
+CREATE TABLE IF NOT EXISTS uploads (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  file_path TEXT NOT NULL UNIQUE,
+  original_name TEXT NOT NULL,
+  size INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_uploads_user ON uploads(user_id, created_at);
+`;
+
+migrations.push(schemaV8);
+
 export function migrate(db: Database.Database): void {
   const current = Number(db.pragma('user_version', { simple: true }) ?? 0);
   for (let index = current; index < migrations.length; index += 1) {

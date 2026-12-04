@@ -198,8 +198,13 @@ data user.
 
 ## Upload musik oleh admin
 
-Admin bisa mengunggah file audio dari **Settings → Upload musik**. File masuk ke
-folder `Nada Uploads` di dalam `MUSIC_DIR` dan langsung dipindai oleh scanner.
+Admin bisa mengunggah file audio dari **Settings → Manage music**. Setiap file
+dibaca tag-nya, lalu dinamai ulang menjadi `<Judul>.<ext>` dan dipindahkan ke
+folder `Artist/Album` yang sudah ada. Kalau album belum ada, Nada membuat folder
+kanonik `Artist/Album` baru. Metadata `title`, `artist`, `album_artist`, `album`,
+dan `track` ditulis ulang memakai `ffmpeg`; kalau penulisan tag gagal, file asli
+tetap dipakai. Semua file upload dicatat di tabel `uploads` supaya tetap bisa
+dihapus dari halaman pengaturan walaupun sudah dipindah ke folder album.
 
 Agar container bisa menulis ke library:
 
@@ -221,4 +226,5 @@ stat -c '%g' /var/lib/jellyfin/Music
 ```
 
 Batas upload: 20 file sekaligus, maksimal 512 MB per file. File hanya bisa
-dihapus dari halaman upload jika berada di folder `Nada Uploads`.
+dihapus dari halaman Manage music jika tercatat di tabel `uploads`; Nada
+memvalidasi path agar tidak ada file di luar `MUSIC_DIR` yang terhapus.

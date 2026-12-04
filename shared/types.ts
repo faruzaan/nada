@@ -291,3 +291,15 @@ export interface DuplicateGroup {
   recommendedId: number;
   tracks: DuplicateTrack[];
 }
+
+export interface UploadFileItem {
+  id: number;
+  originalName: string;
+  filePath: string;
+  fileSize: number;
+  createdAt: string;
+  trackId: number | null;
+  title: string;
+  artistName: string | null;
+  albumTitle: string | null;
+}

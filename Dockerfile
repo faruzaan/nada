@@ -23,7 +23,7 @@ ENV NODE_ENV=production
 ENV PORT=8300
 WORKDIR /app
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ca-certificates tini \
+  && apt-get install -y --no-install-recommends ca-certificates tini ffmpeg \
   && rm -rf /var/lib/apt/lists/*
 COPY package.json ./
 COPY --from=build /app/node_modules ./node_modules
