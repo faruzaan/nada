@@ -196,6 +196,16 @@ export interface ListeningStats {
   topGenre: string | null;
 }
 
+export interface DailyMix {
+  id: string;
+  title: string;
+  subtitle: string;
+  color: string | null;
+  coverAlbumId: number | null;
+  coverVersion: number;
+  tracks: Track[];
+}
+
 export interface AuthResponse {
   user: User;
 }

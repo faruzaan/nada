@@ -4,6 +4,7 @@ import type { AlbumSummary, ArtistSummary, ListeningStats, Track } from '../../s
 import type { Db } from '../db';
 import { asyncHandler } from '../lib/errors';
 import { getAlbum, getArtist, getTracksByIds } from '../services/library';
+import { getDailyMixes } from '../services/mixes';
 
 const yearSchema = z.coerce.number().int().min(1970).max(9999).optional();
 
@@ -191,6 +192,14 @@ export function createStatsRouter(db: Db): Router {
       };
       res.setHeader('Cache-Control', 'no-store');
       res.json(stats);
+    }),
+  );
+
+  router.get(
+    '/mixes',
+    asyncHandler(async (req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ items: getDailyMixes(db, req.user!.id) });
     }),
   );
 

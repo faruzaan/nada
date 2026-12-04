@@ -116,6 +116,8 @@ const EN: Record<string, string> = {
   Lanjutkan: 'Resume',
   'Baru ditambahkan': 'Recently added',
   'Playlist kamu': 'Your playlists',
+  'Daily Mix': 'Daily Mix',
+  'Dibuat dari kebiasaan mendengarkanmu': 'Made from your listening habits',
   'Paling sering diputar': 'Most played',
   'Temukan lagi': 'Rediscover',
   'Album yang belum kamu sentuh belakangan ini': "Albums you haven't touched lately",

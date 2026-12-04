@@ -2,10 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Download, Heart, Music2, Sparkles } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import type { HomeData } from '../../shared/types';
+import type { HomeData, DailyMix } from '../../shared/types';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { AlbumCard } from '../components/AlbumCard';
+import { DailyMixCard } from '../components/DailyMixCard';
 import { EmptyState } from '../components/EmptyState';
 import { PlaylistCard } from '../components/PlaylistCard';
 import { Section } from '../components/Section';
@@ -26,6 +27,11 @@ export function HomePage() {
   const home = useQuery({
     queryKey: ['home'],
     queryFn: () => api.get<HomeData>('/api/home'),
+    enabled: online,
+  });
+  const mixes = useQuery({
+    queryKey: ['mixes'],
+    queryFn: () => api.get<{ items: DailyMix[] }>('/api/mixes'),
     enabled: online,
   });
   const offlineCollections = useLiveQuery(
@@ -179,6 +185,19 @@ export function HomePage() {
           </button>
         </div>
       )}
+
+      {mixes.data?.items.length ? (
+        <Section
+          title={t('Daily Mix')}
+          subtitle={t('Dibuat dari kebiasaan mendengarkanmu')}
+        >
+          <div className="card-row">
+            {mixes.data.items.map((mix) => (
+              <DailyMixCard key={mix.id} mix={mix} />
+            ))}
+          </div>
+        </Section>
+      ) : null}
 
       {data.recentlyPlayed.length > 0 && (
         <Section title={t('Baru diputar')} action={<span className="muted">{t('Terakhir kamu dengarkan')}</span>}>
