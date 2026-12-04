@@ -7007,6 +7007,7 @@ button.filter-chip {
 }
 
 .duplicate-group {
+  flex: 0 0 auto;
   border: 1px solid var(--border);
   border-radius: 10px;
   overflow: hidden;

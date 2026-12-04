@@ -203,7 +203,7 @@ export function SettingsPage() {
     file: File,
     onProgress: (loaded: number) => void,
     onSent: () => void,
-  ): Promise<{ uploaded?: unknown[]; message?: string }> {
+  ): Promise<{ uploaded?: unknown[]; autoDeleted?: unknown[]; message?: string }> {
     return new Promise((resolve, reject) => {
       const form = new FormData();
       form.append('files', file);
@@ -217,9 +217,14 @@ export function SettingsPage() {
       });
       xhr.upload.addEventListener('load', onSent);
       xhr.addEventListener('load', () => {
-        let payload: { uploaded?: unknown[]; message?: string } | null = null;
+        let payload: { uploaded?: unknown[]; autoDeleted?: unknown[]; message?: string } | null =
+          null;
         try {
-          payload = JSON.parse(xhr.responseText) as { uploaded?: unknown[]; message?: string };
+          payload = JSON.parse(xhr.responseText) as {
+            uploaded?: unknown[];
+            autoDeleted?: unknown[];
+            message?: string;
+          };
         } catch {
           // response is not JSON
         }
@@ -241,6 +246,7 @@ export function SettingsPage() {
     const totalBytes = list.reduce((sum, file) => sum + file.size, 0);
     let sentBytes = 0;
     let uploadedCount = 0;
+    let autoDeletedCount = 0;
     const failures: string[] = [];
     setUploadBusy(true);
     setUploadProgress(0);
@@ -271,7 +277,8 @@ export function SettingsPage() {
               );
             },
           );
-          uploadedCount += payload.uploaded?.length ?? 1;
+          uploadedCount += payload.uploaded?.length ?? 0;
+          autoDeletedCount += payload.autoDeleted?.length ?? 0;
           sentBytes += file.size;
         } catch (error) {
           failures.push(error instanceof Error ? error.message : t('Gagal mengunggah file'));
@@ -284,6 +291,12 @@ export function SettingsPage() {
       await queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
       if (uploadedCount > 0) {
         toast(t('{count} file diunggah', { count: uploadedCount }), 'success');
+      }
+      if (autoDeletedCount > 0) {
+        toast(
+          t('{count} file duplikat otomatis dihapus', { count: autoDeletedCount }),
+          'info',
+        );
       }
       if (failures.length > 0) {
         toast(

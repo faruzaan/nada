@@ -225,6 +225,10 @@ Sesuaikan angka itu dengan group pemilik folder musik:
 stat -c '%g' /var/lib/jellyfin/Music
 ```
 
-Batas upload: 20 file sekaligus, maksimal 512 MB per file. File hanya bisa
-dihapus dari halaman Manage music jika tercatat di tabel `uploads`; Nada
-memvalidasi path agar tidak ada file di luar `MUSIC_DIR` yang terhapus.
+Batas upload: 20 file sekaligus, maksimal 512 MB per file. Setelah file diunggah,
+Nada menjalankan scan dan memeriksa duplikat berdasarkan judul + artist. Kalau
+file yang baru diunggah ternyata duplikat dari lagu yang sudah ada, file upload
+tersebut otomatis dihapus dan file library lama dipertahankan. Duplikat lama
+tetap bisa dibersihkan manual dari halaman Manage music. File hanya bisa dihapus
+dari halaman Manage music jika tercatat di tabel `uploads`; Nada memvalidasi path
+agar tidak ada file di luar `MUSIC_DIR` yang terhapus.

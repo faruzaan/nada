@@ -48,6 +48,29 @@ interface AlbumMatchRow {
   folderPath: string;
 }
 
+interface TrackedUploadRow {
+  id: number;
+  title: string;
+  artistName: string;
+  filePath: string;
+  fileSize: number;
+  bitrate: number | null;
+}
+
+interface DuplicateCopyRow {
+  id: number;
+  filePath: string;
+  fileSize: number;
+  bitrate: number | null;
+}
+
+interface AutoDeletedUpload {
+  id: number;
+  name: string;
+  filePath: string;
+  title: string;
+}
+
 function safeSegment(value: string, fallback: string): string {
   const cleaned = value
     .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
@@ -110,6 +133,29 @@ export function createUploadsRouter(
       callback(null, true);
     },
   });
+
+  function resolveMusicPath(filePath: string): string | null {
+    const root = path.resolve(config.musicDir);
+    const absolute = path.resolve(config.musicDir, filePath);
+    if (absolute !== root && !absolute.startsWith(`${root}${path.sep}`)) return null;
+    return absolute;
+  }
+
+  async function waitForTrack(filePath: string, timeoutMs = 15_000): Promise<TrackedUploadRow | null> {
+    const select = db.prepare(
+      `SELECT t.id, t.title, t.artist_name AS artistName, t.file_path AS filePath,
+         t.file_size AS fileSize, t.bitrate
+       FROM tracks t
+       WHERE t.file_path = ?`,
+    );
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      const row = select.get(filePath) as TrackedUploadRow | undefined;
+      if (row) return row;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    return null;
+  }
 
   async function listUploads(): Promise<UploadFile[]> {
     const rows = db
@@ -270,8 +316,67 @@ export function createUploadsRouter(
         throw error;
       }
 
-      void scanner.scan('upload').catch(() => undefined);
-      res.status(201).json({ uploaded });
+      const autoDeleted: AutoDeletedUpload[] = [];
+      if (uploaded.length > 0) {
+        try {
+          await scanner.scan('upload');
+        } catch {
+          // Duplicate cleanup is best-effort; the upload itself already succeeded.
+        }
+
+        const uploadedPaths = new Set(uploaded.map((item) => item.filePath));
+        for (const item of uploaded) {
+          const track = await waitForTrack(item.filePath);
+          if (!track) continue;
+
+          const copies = db
+            .prepare(
+              `SELECT t.id, t.file_path AS filePath, t.file_size AS fileSize, t.bitrate
+               FROM tracks t
+               WHERE LOWER(TRIM(t.title)) = LOWER(TRIM(?))
+                 AND LOWER(TRIM(t.artist_name)) = LOWER(TRIM(?))`,
+            )
+            .all(track.title, track.artistName) as DuplicateCopyRow[];
+          if (copies.length < 2) continue;
+
+          const existing = copies.filter((copy) => !uploadedPaths.has(copy.filePath));
+          if (existing.length === 0) {
+            const winner = [...copies].sort(
+              (a, b) =>
+                (b.bitrate ?? 0) - (a.bitrate ?? 0) ||
+                b.fileSize - a.fileSize ||
+                a.id - b.id,
+            )[0];
+            if (winner?.id === track.id) continue;
+          }
+
+          const absolute = resolveMusicPath(track.filePath);
+          if (!absolute) continue;
+          await fs.promises.unlink(absolute).catch((error: NodeJS.ErrnoException) => {
+            if (error.code !== 'ENOENT') throw error;
+          });
+          db.transaction(() => {
+            db.prepare(`DELETE FROM favorites WHERE item_type = 'track' AND item_id = ?`).run(track.id);
+            db.prepare('DELETE FROM tracks WHERE id = ?').run(track.id);
+            db.prepare('DELETE FROM uploads WHERE id = ?').run(item.id);
+          })();
+          autoDeleted.push({
+            id: item.id,
+            name: item.name,
+            filePath: item.filePath,
+            title: item.title,
+          });
+        }
+      }
+
+      if (autoDeleted.length > 0) {
+        void scanner.scan('upload-dedupe').catch(() => undefined);
+      }
+      const deletedIds = new Set(autoDeleted.map((item) => item.id));
+      res.status(201).json({
+        uploaded: uploaded.filter((item) => !deletedIds.has(item.id)),
+        autoDeleted,
+      });
     }),
   );
 

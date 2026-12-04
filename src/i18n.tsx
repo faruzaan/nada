@@ -176,6 +176,7 @@ const EN: Record<string, string> = {
   'Mengunggah {current}/{total} · {percent}%': 'Uploading {current}/{total} · {percent}%',
   'Memproses {current}/{total}…': 'Processing {current}/{total}…',
   '{count} file gagal diunggah: {message}': '{count} files failed to upload: {message}',
+  '{count} file duplikat otomatis dihapus': '{count} duplicate files automatically deleted',
   'Progres upload': 'Upload progress',
   'Upload dibatalkan': 'Upload cancelled',
   '{count} file diunggah': '{count} files uploaded',
