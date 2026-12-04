@@ -15,7 +15,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import type { CSSProperties } from 'react';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { formatDuration } from '../lib/display';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
@@ -34,25 +34,67 @@ function Range({
   onChange,
   className = '',
   ariaLabel,
+  step,
+  wheelStep,
 }: {
   value: number;
   max: number;
   onChange: (value: number) => void;
   className?: string;
   ariaLabel: string;
+  step?: number;
+  wheelStep?: number;
 }) {
   const percent = max > 0 ? Math.min(100, (value / max) * 100) : 0;
+  const inputRef = useRef<HTMLInputElement>(null);
+  const valueRef = useRef(value);
+  const onChangeRef = useRef(onChange);
+  const wheelValueRef = useRef<number | null>(null);
+  const wheelTimerRef = useRef<number | null>(null);
+  valueRef.current = value;
+  onChangeRef.current = onChange;
+  const resolvedStep = step ?? (max <= 1 ? 0.01 : 1);
+
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input || !wheelStep) return;
+    const handleWheel = (event: WheelEvent) => {
+      if (event.deltaY === 0) return;
+      event.preventDefault();
+      const direction = event.deltaY < 0 ? 1 : -1;
+      const base = wheelValueRef.current ?? valueRef.current;
+      const next = Math.max(0, Math.min(max || 1, base + direction * wheelStep));
+      wheelValueRef.current = next;
+      onChangeRef.current(Number(next.toFixed(4)));
+      if (wheelTimerRef.current) window.clearTimeout(wheelTimerRef.current);
+      wheelTimerRef.current = window.setTimeout(() => {
+        wheelValueRef.current = null;
+      }, 350);
+    };
+    input.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      input.removeEventListener('wheel', handleWheel);
+      if (wheelTimerRef.current) window.clearTimeout(wheelTimerRef.current);
+      wheelValueRef.current = null;
+    };
+  }, [max, wheelStep]);
+
   return (
     <input
+      ref={inputRef}
       type="range"
       min={0}
       max={max || 1}
-      step={1}
+      step={resolvedStep}
       value={Math.min(value, max || 1)}
-      onChange={(event) => onChange(Number(event.target.value))}
+      onChange={(event) => {
+        wheelValueRef.current = null;
+        onChange(Number(event.target.value));
+      }}
       className={`range ${className}`}
       style={{ '--range-progress': `${percent}%` } as CSSProperties}
       aria-label={ariaLabel}
+      aria-valuetext={`${Math.round(percent)}%`}
     />
   );
 }
@@ -299,6 +341,7 @@ export function PlayerBar() {
             value={muted ? 0 : volume}
             max={1}
             onChange={(value) => setVolume(value)}
+            wheelStep={0.05}
             className="range--volume"
             ariaLabel={t('Volume')}
           />
