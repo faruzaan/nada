@@ -5767,3 +5767,35 @@ select {
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+
+/* Public liked songs + visibility */
+.user-liked-card__art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, rgba(124, 58, 237, 0.9), rgba(34, 211, 238, 0.75));
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.liked-visibility {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.liked-visibility:hover {
+  color: var(--text);
+}
+
+.liked-visibility:disabled {
+  opacity: 0.5;
+}

@@ -12,7 +12,7 @@ import {
   Settings,
   Sparkles,
 } from 'lucide-react';
-import type { PlaylistSummary } from '../../shared/types';
+import type { PlaylistSummary, Visibility } from '../../shared/types';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { BrandMark } from './BrandMark';
@@ -31,11 +31,15 @@ export function Sidebar() {
   const queryClient = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState('');
+  const [visibility, setVisibility] = useState<Visibility>('private');
   const [busy, setBusy] = useState(false);
   const playlists = useQuery({
     queryKey: ['playlists'],
     queryFn: () => api.get<{ items: PlaylistSummary[] }>('/api/playlists'),
   });
+  const ownPlaylists = playlists.data?.items.filter(
+    (playlist) => playlist.ownerId === user?.id,
+  ) ?? [];
 
   async function createPlaylist(event: React.FormEvent) {
     event.preventDefault();
@@ -44,8 +48,10 @@ export function Sidebar() {
     try {
       const playlist = await api.post<PlaylistSummary>('/api/playlists', {
         name: name.trim(),
+        visibility,
       });
       setName('');
+      setVisibility('private');
       setCreateOpen(false);
       await queryClient.invalidateQueries({ queryKey: ['playlists'] });
       toast(t('Playlist dibuat'), 'success');
@@ -109,8 +115,8 @@ export function Sidebar() {
           </button>
         </div>
         <div className="sidebar__scroll">
-          {playlists.data?.items.length ? (
-            playlists.data.items.map((playlist) => (
+          {ownPlaylists.length ? (
+            ownPlaylists.map((playlist) => (
               <NavLink key={playlist.id} to={`/playlist/${playlist.id}`} className={navClass}>
                 <ListMusic size={17} />
                 <span className="nav-link__text">{playlist.name}</span>
@@ -144,6 +150,16 @@ export function Sidebar() {
               autoFocus
               maxLength={120}
             />
+          </label>
+          <label>
+            {t('Visibilitas')}
+            <select
+              value={visibility}
+              onChange={(event) => setVisibility(event.target.value as Visibility)}
+            >
+              <option value="private">{t('Private — hanya saya')}</option>
+              <option value="public">{t('Public — semua user')}</option>
+            </select>
           </label>
           <div className="row-actions">
             <button type="button" className="button button--ghost" onClick={() => setCreateOpen(false)}>

@@ -50,7 +50,9 @@ export function TopBar() {
           ? 'Artist (singular)'
           : location.pathname.startsWith('/playlist/')
             ? 'Playlist (singular)'
-            : 'Nada'),
+            : location.pathname.startsWith('/liked/')
+              ? 'Liked Songs'
+              : 'Nada'),
   );
 
   const items: MenuItem[] = [

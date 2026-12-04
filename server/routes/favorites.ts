@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { Db } from '../db';
 import type { AlbumSummary, Track } from '../../shared/types';
-import { asyncHandler, badRequest, notFound } from '../lib/errors';
+import { asyncHandler, badRequest, forbidden, notFound } from '../lib/errors';
 import { parseId } from '../lib/ids';
 import { getAlbum, getTracksByIds } from '../services/library';
 
@@ -99,6 +99,53 @@ export function createFavoritesRouter(db: Db): Router {
         )
         .all(req.user!.id) as { item_id: number }[];
       res.json({ items: getTracksByIds(db, req.user!.id, rows.map((row) => row.item_id)) as Track[] });
+    }),
+  );
+
+  router.get(
+    '/favorites/public',
+    asyncHandler(async (req, res) => {
+      const rows = db
+        .prepare(
+          `SELECT u.id AS userId, u.username, COUNT(f.item_id) AS trackCount
+           FROM users u
+           JOIN favorites f ON f.user_id = u.id AND f.item_type = 'track'
+           WHERE u.liked_visibility = 'public' AND u.id != ?
+           GROUP BY u.id
+           ORDER BY u.username COLLATE NOCASE`,
+        )
+        .all(req.user!.id) as { userId: number; username: string; trackCount: number }[];
+      res.json({ items: rows });
+    }),
+  );
+
+  router.get(
+    '/favorites/users/:id/tracks',
+    asyncHandler(async (req, res) => {
+      const targetId = parseId(req.params.id, 'user id');
+      const target = db
+        .prepare('SELECT id, username, liked_visibility FROM users WHERE id = ?')
+        .get(targetId) as
+        | { id: number; username: string; liked_visibility: string }
+        | undefined;
+      if (!target) notFound('User tidak ditemukan');
+      const canView =
+        target.id === req.user!.id || target.liked_visibility === 'public';
+      if (!canView) forbidden('Liked Songs user ini privat');
+      const rows = db
+        .prepare(
+          `SELECT item_id FROM favorites WHERE user_id = ? AND item_type = 'track'
+           ORDER BY created_at DESC`,
+        )
+        .all(targetId) as { item_id: number }[];
+      res.json({
+        user: {
+          id: target.id,
+          username: target.username,
+          likedVisibility: target.liked_visibility === 'public' ? 'public' : 'private',
+        },
+        items: getTracksByIds(db, req.user!.id, rows.map((row) => row.item_id)) as Track[],
+      });
     }),
   );
 

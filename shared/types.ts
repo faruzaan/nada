@@ -1,10 +1,12 @@
 export type Role = 'admin' | 'user';
+export type Visibility = 'private' | 'public';
 
 export interface User {
   id: number;
   username: string;
   role: Role;
   mustChangePassword: boolean;
+  likedVisibility: Visibility;
 }
 
 export interface AlbumSummary {
@@ -53,6 +55,7 @@ export interface PlaylistSummary {
   ownerId: number | null;
   ownerName: string | null;
   isShared: boolean;
+  visibility: Visibility;
   isAuto: boolean;
   trackCount: number;
   durationMs: number;

@@ -47,6 +47,7 @@ export default function App() {
           <Route path="/artist/:id" element={<ArtistPage />} />
           <Route path="/playlist/:id" element={<PlaylistPage />} />
           <Route path="/liked" element={<LikedPage />} />
+          <Route path="/liked/:userId" element={<LikedPage />} />
           <Route path="/downloads" element={<DownloadsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<NotFoundPage />} />

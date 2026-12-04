@@ -497,6 +497,7 @@ export function listPlaylists(
     ownerId: nullableNum(row.ownerId),
     ownerName: nullableStr(row.ownerName),
     isShared: bool(row.isShared),
+    visibility: bool(row.isShared) ? 'public' : 'private',
     isAuto: bool(row.isAuto),
     trackCount: num(row.trackCount),
     durationMs: num(row.durationMs),
@@ -554,6 +555,7 @@ export function getPlaylist(db: Db, userId: number, playlistId: number): Playlis
     ownerId: nullableNum(row.ownerId),
     ownerName: nullableStr(row.ownerName),
     isShared: bool(row.isShared),
+    visibility: bool(row.isShared) ? 'public' : 'private',
     isAuto: bool(row.isAuto),
     trackCount: num(row.trackCount),
     durationMs: num(row.durationMs),
@@ -608,7 +610,9 @@ export function getHome(db: Db, userId: number): HomeData {
     recentlyPlayed: recentlyPlayedRows.map(mapTrack),
     recentlyAdded,
     mostPlayed: mostPlayedRows.map(mapTrack),
-    playlists: listPlaylists(db, userId, { limit: 8 }),
+    playlists: listPlaylists(db, userId, { limit: 8 }).filter(
+      (playlist) => playlist.ownerId === userId,
+    ),
     discover: discoverRows.map(mapAlbum),
     likedCount: liked.count,
   };

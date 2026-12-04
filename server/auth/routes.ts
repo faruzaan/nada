@@ -21,6 +21,7 @@ interface UserRow {
   password_hash: string;
   role: Role;
   must_change_password: number;
+  liked_visibility: string;
 }
 
 function toUser(row: UserRow): User {
@@ -29,6 +30,7 @@ function toUser(row: UserRow): User {
     username: row.username,
     role: row.role,
     mustChangePassword: Boolean(row.must_change_password),
+    likedVisibility: row.liked_visibility === 'public' ? 'public' : 'private',
   };
 }
 
@@ -40,6 +42,10 @@ const loginSchema = z.object({
 const changePasswordSchema = z.object({
   currentPassword: z.string().min(1).max(200),
   newPassword: z.string().min(8, 'Password baru minimal 8 karakter').max(200),
+});
+
+const privacySchema = z.object({
+  likedVisibility: z.enum(['private', 'public']),
 });
 
 export function createAuthRouter(db: Db, config: AppConfig): Router {
@@ -62,7 +68,9 @@ export function createAuthRouter(db: Db, config: AppConfig): Router {
     asyncHandler(async (req, res) => {
       const body = loginSchema.parse(req.body);
       const row = db
-        .prepare('SELECT id, username, password_hash, role, must_change_password FROM users WHERE username = ?')
+        .prepare(
+          'SELECT id, username, password_hash, role, must_change_password, liked_visibility FROM users WHERE username = ?',
+        )
         .get(body.username) as UserRow | undefined;
 
       if (!row || !(await verifyPassword(body.password, row.password_hash))) {
@@ -127,6 +135,25 @@ export function createAuthRouter(db: Db, config: AppConfig): Router {
       })();
 
       res.json({ ok: true });
+    }),
+  );
+
+  router.patch(
+    '/privacy',
+    requireAuth,
+    asyncHandler(async (req, res) => {
+      const body = privacySchema.parse(req.body);
+      db.prepare('UPDATE users SET liked_visibility = ? WHERE id = ?').run(
+        body.likedVisibility,
+        req.user!.id,
+      );
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        user: {
+          ...req.user!,
+          likedVisibility: body.likedVisibility,
+        },
+      });
     }),
   );
 

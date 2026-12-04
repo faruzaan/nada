@@ -43,7 +43,7 @@ So I built Nada around a few rules:
 | Car Mode | Large controls, Wake Lock, fullscreen, voice commands, synced lyrics |
 | Remote control | Spotify Connect-style playback transfer and queue sync across logged-in devices via SSE |
 | Desktop app | Tauri v2 client for Windows: tray, media keys, mini player, auto-update |
-| Multi-user | Separate playlists, liked songs, and play history per user |
+| Multi-user | Separate playlists, liked songs, and play history per user; playlists and Liked Songs can be public or private |
 | Migration | Import Jellyfin users, playlists, play counts, and last played |
 | Deployment | Docker Compose, nginx, Cloudflare |
 

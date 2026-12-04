@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ListMusic, Plus } from 'lucide-react';
 import type { PlaylistSummary } from '../../shared/types';
 import { api } from '../api';
+import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
 import { useUI } from '../ui/ui';
 import { toast } from '../ui/toast';
@@ -10,6 +11,7 @@ import { Modal } from './Modal';
 
 export function AddToPlaylistModal() {
   const { t } = useI18n();
+  const { user } = useAuth();
   const track = useUI((state) => state.addToPlaylistTrack);
   const close = useUI((state) => state.closeAddToPlaylist);
   const queryClient = useQueryClient();
@@ -20,6 +22,8 @@ export function AddToPlaylistModal() {
     queryFn: () => api.get<{ items: PlaylistSummary[] }>('/api/playlists'),
     enabled: Boolean(track),
   });
+  const ownPlaylists =
+    playlists.data?.items.filter((playlist) => playlist.ownerId === user?.id) ?? [];
 
   async function addTo(playlist: PlaylistSummary) {
     if (!track) return;
@@ -64,8 +68,8 @@ export function AddToPlaylistModal() {
             <span>{track.artistName}</span>
           </div>
           <div className="add-to-playlist__list">
-            {playlists.data?.items.length ? (
-              playlists.data.items.map((playlist) => (
+            {ownPlaylists.length ? (
+              ownPlaylists.map((playlist) => (
                 <button
                   key={playlist.id}
                   type="button"

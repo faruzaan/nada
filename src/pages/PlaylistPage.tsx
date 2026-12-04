@@ -31,7 +31,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import type { PlaylistDetail, PlaylistTrack, SearchResults, Track } from '../../shared/types';
+import type { PlaylistDetail, PlaylistTrack, SearchResults, Track, Visibility } from '../../shared/types';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { Cover } from '../components/Cover';
@@ -215,7 +215,7 @@ export function PlaylistPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [shared, setShared] = useState(false);
+  const [visibility, setVisibility] = useState<Visibility>('private');
   const [busy, setBusy] = useState(false);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -300,7 +300,7 @@ export function PlaylistPage() {
       await api.patch(`/api/playlists/${playlistId}`, {
         name: name.trim(),
         description: description.trim(),
-        isShared: shared,
+        visibility,
       });
       await queryClient.invalidateQueries({ queryKey: ['playlist', playlistId] });
       await queryClient.invalidateQueries({ queryKey: ['playlists'] });
@@ -405,9 +405,9 @@ export function PlaylistPage() {
           <span className="eyebrow">
             {playlist.isAuto
               ? t('Playlist otomatis')
-              : playlist.isShared
-                ? t('Playlist bersama')
-                : t('Playlist (singular)')}
+              : playlist.visibility === 'public'
+                ? t('Playlist publik')
+                : t('Playlist privat')}
           </span>
           <h1>{playlist.name}</h1>
           {playlist.description && <p className="playlist-hero__description">{playlist.description}</p>}
@@ -438,7 +438,7 @@ export function PlaylistPage() {
                   onClick={() => {
                     setName(playlist.name);
                     setDescription(playlist.description);
-                    setShared(playlist.isShared);
+                    setVisibility(playlist.visibility);
                     setEditOpen(true);
                   }}
                 >
@@ -525,13 +525,15 @@ export function PlaylistPage() {
               maxLength={1000}
             />
           </label>
-          <label className="checkbox-row">
-            <input
-              type="checkbox"
-              checked={shared}
-              onChange={(event) => setShared(event.target.checked)}
-            />
-            <span>{t('Bagikan ke semua user')}</span>
+          <label>
+            {t('Visibilitas')}
+            <select
+              value={visibility}
+              onChange={(event) => setVisibility(event.target.value as Visibility)}
+            >
+              <option value="private">{t('Private — hanya saya')}</option>
+              <option value="public">{t('Public — semua user')}</option>
+            </select>
           </label>
           <div className="row-actions">
             <button type="button" className="button button--ghost" onClick={() => setEditOpen(false)}>

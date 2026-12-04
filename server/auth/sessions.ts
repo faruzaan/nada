@@ -11,6 +11,7 @@ export interface SessionUser {
   username: string;
   role: Role;
   mustChangePassword: boolean;
+  likedVisibility: 'private' | 'public';
 }
 
 interface SessionRow {
@@ -22,6 +23,7 @@ interface SessionRow {
   username: string;
   role: Role;
   must_change_password: number;
+  liked_visibility: string;
 }
 
 export interface SessionRecord {
@@ -70,7 +72,7 @@ export function verifySession(db: Db, cookieValue: string | undefined): SessionR
   const row = db
     .prepare(
       `SELECT s.id, s.token_hash, s.expires_at, s.last_seen_at,
-              u.id AS user_id, u.username, u.role, u.must_change_password
+              u.id AS user_id, u.username, u.role, u.must_change_password, u.liked_visibility
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.id = ?`,
@@ -99,6 +101,7 @@ export function verifySession(db: Db, cookieValue: string | undefined): SessionR
       username: row.username,
       role: row.role,
       mustChangePassword: Boolean(row.must_change_password),
+      likedVisibility: row.liked_visibility === 'public' ? 'public' : 'private',
     },
   };
 }

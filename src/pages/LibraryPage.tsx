@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Download, Library, ListMusic, Music2 } from 'lucide-react';
+import { Download, Heart, Library, ListMusic, Music2 } from 'lucide-react';
 import type {
   AlbumSummary,
   ArtistSummary,
@@ -118,6 +118,15 @@ export function LibraryPage() {
   const playlists = useQuery({
     queryKey: ['playlists'],
     queryFn: () => api.get<{ items: PlaylistSummary[] }>('/api/playlists'),
+    enabled: online && tab === 'playlists',
+  });
+
+  const publicLiked = useQuery({
+    queryKey: ['public-liked'],
+    queryFn: () =>
+      api.get<{ items: { userId: number; username: string; trackCount: number }[] }>(
+        '/api/favorites/public',
+      ),
     enabled: online && tab === 'playlists',
   });
 
@@ -306,6 +315,30 @@ export function LibraryPage() {
 
       {online && tab === 'playlists' && (
         <>
+          {publicLiked.data?.items.length ? (
+            <section className="section">
+              <div className="section__header">
+                <h2>{t('Public liked songs')}</h2>
+              </div>
+              <div className="card-grid">
+                {publicLiked.data.items.map((item) => (
+                  <Link
+                    key={item.userId}
+                    to={`/liked/${item.userId}`}
+                    className="media-card user-liked-card"
+                  >
+                    <div className="media-card__art user-liked-card__art">
+                      <Heart size={44} fill="currentColor" />
+                    </div>
+                    <div className="media-card__title">{item.username}</div>
+                    <div className="media-card__sub">
+                      {t('{count} lagu', { count: item.trackCount })}
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          ) : null}
           {playlists.isLoading ? (
             <div className="card-grid">
               {Array.from({ length: 8 }).map((_, index) => (

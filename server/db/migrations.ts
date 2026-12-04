@@ -189,6 +189,12 @@ CREATE INDEX IF NOT EXISTS idx_devices_user_seen ON devices(user_id, last_seen_a
 
 const migrations: string[] = [schemaV1, schemaV2];
 
+const schemaV3 = `
+ALTER TABLE users ADD COLUMN liked_visibility TEXT NOT NULL DEFAULT 'private';
+`;
+
+migrations.push(schemaV3);
+
 export function migrate(db: Database.Database): void {
   const current = Number(db.pragma('user_version', { simple: true }) ?? 0);
   for (let index = current; index < migrations.length; index += 1) {

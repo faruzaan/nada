@@ -7,6 +7,7 @@ import {
   HardDrive,
   KeyRound,
   Languages,
+  Lock,
   LogOut,
   RefreshCw,
   ScanSearch,
@@ -16,7 +17,7 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
-import type { AdminStats, User } from '../../shared/types';
+import type { AdminStats, User, Visibility } from '../../shared/types';
 import { APP_VERSION } from '../../shared/version';
 import { api } from '../api';
 import { useAuth } from '../auth';
@@ -48,10 +49,11 @@ function StatCard({ label, value, icon }: { label: string; value: string; icon: 
 }
 
 export function SettingsPage() {
-  const { user, logout, changePassword } = useAuth();
+  const { user, logout, changePassword, setUser } = useAuth();
   const { locale, setLocale } = useI18n();
   const online = useOnline();
   const queryClient = useQueryClient();
+  const [privacyBusy, setPrivacyBusy] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -97,6 +99,27 @@ export function SettingsPage() {
       toast(error instanceof Error ? error.message : t('Gagal mengganti password'), 'error');
     } finally {
       setPasswordBusy(false);
+    }
+  }
+
+  async function updateLikedVisibility(value: Visibility) {
+    setPrivacyBusy(true);
+    try {
+      const response = await api.patch<{ user: User }>('/api/auth/privacy', {
+        likedVisibility: value,
+      });
+      setUser(response.user);
+      await queryClient.invalidateQueries({ queryKey: ['public-liked'] });
+      toast(
+        value === 'public'
+          ? t('Liked Songs sekarang publik')
+          : t('Liked Songs sekarang privat'),
+        'success',
+      );
+    } catch (error) {
+      toast(error instanceof Error ? error.message : t('Gagal mengubah visibilitas'), 'error');
+    } finally {
+      setPrivacyBusy(false);
     }
   }
 
@@ -218,6 +241,31 @@ export function SettingsPage() {
             <select value={locale} onChange={(event) => setLocale(event.target.value as Locale)}>
               <option value="id">Bahasa Indonesia</option>
               <option value="en">English</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section className="settings-section">
+        <div className="settings-section__head">
+          <div className="settings-icon">
+            <Lock size={20} />
+          </div>
+          <div>
+            <h2>{t('Privasi')}</h2>
+            <p className="muted">{t('Atur siapa yang bisa melihat Liked Songs kamu.')}</p>
+          </div>
+        </div>
+        <div className="settings-form">
+          <label>
+            {t('Liked Songs')}
+            <select
+              value={user?.likedVisibility ?? 'private'}
+              onChange={(event) => void updateLikedVisibility(event.target.value as Visibility)}
+              disabled={privacyBusy}
+            >
+              <option value="private">{t('Private — hanya saya')}</option>
+              <option value="public">{t('Public — semua user')}</option>
             </select>
           </label>
         </div>

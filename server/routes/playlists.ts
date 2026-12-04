@@ -10,12 +10,14 @@ const createSchema = z.object({
   name: z.string().trim().min(1, 'Nama playlist wajib diisi').max(120),
   description: z.string().max(1000).optional().default(''),
   isShared: z.boolean().optional().default(false),
+  visibility: z.enum(['private', 'public']).optional(),
 });
 
 const updateSchema = z.object({
   name: z.string().trim().min(1).max(120).optional(),
   description: z.string().max(1000).optional(),
   isShared: z.boolean().optional(),
+  visibility: z.enum(['private', 'public']).optional(),
 });
 
 const addItemsSchema = z.object({
@@ -62,6 +64,8 @@ export function createPlaylistsRouter(db: Db): Router {
     '/playlists',
     asyncHandler(async (req, res) => {
       const body = createSchema.parse(req.body);
+      const isShared =
+        body.visibility !== undefined ? body.visibility === 'public' : body.isShared;
       const result = db
         .prepare(
           `INSERT INTO playlists (owner_id, name, description, is_shared, created_at, updated_at)
@@ -71,7 +75,7 @@ export function createPlaylistsRouter(db: Db): Router {
           req.user!.id,
           body.name,
           body.description ?? '',
-          body.isShared ? 1 : 0,
+          isShared ? 1 : 0,
           nowIso(),
           nowIso(),
         );
@@ -105,7 +109,10 @@ export function createPlaylistsRouter(db: Db): Router {
         sets.push('description = ?');
         values.push(body.description);
       }
-      if (body.isShared !== undefined) {
+      if (body.visibility !== undefined) {
+        sets.push('is_shared = ?');
+        values.push(body.visibility === 'public' ? 1 : 0);
+      } else if (body.isShared !== undefined) {
         sets.push('is_shared = ?');
         values.push(body.isShared ? 1 : 0);
       }
