@@ -5,6 +5,7 @@ import { asyncHandler, badRequest, forbidden, notFound } from '../lib/errors';
 import { parseId } from '../lib/ids';
 import { nowIso } from '../lib/time';
 import { getPlaylist, listPlaylists } from '../services/library';
+import { syncAutoPlaylists } from '../services/autoPlaylists';
 
 const createSchema = z.object({
   name: z.string().trim().min(1, 'Nama playlist wajib diisi').max(120),
@@ -12,6 +13,7 @@ const createSchema = z.object({
   isShared: z.boolean().optional().default(false),
   visibility: z.enum(['private', 'public']).optional(),
   folderId: z.number().int().positive().nullable().optional(),
+  autoAdd: z.boolean().optional().default(true),
 });
 
 const updateSchema = z.object({
@@ -20,6 +22,7 @@ const updateSchema = z.object({
   isShared: z.boolean().optional(),
   visibility: z.enum(['private', 'public']).optional(),
   folderId: z.number().int().positive().nullable().optional(),
+  autoAdd: z.boolean().optional(),
 });
 
 const addItemsSchema = z.object({
@@ -136,19 +139,22 @@ export function createPlaylistsRouter(db: Db): Router {
       }
       const result = db
         .prepare(
-          `INSERT INTO playlists (owner_id, name, description, is_shared, folder_id, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO playlists (owner_id, name, description, is_shared, auto_add, folder_id, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           req.user!.id,
           body.name,
           body.description ?? '',
           isShared ? 1 : 0,
+          body.autoAdd ? 1 : 0,
           folderId,
           nowIso(),
           nowIso(),
         );
-      const playlist = getPlaylist(db, req.user!.id, Number(result.lastInsertRowid));
+      const playlistId = Number(result.lastInsertRowid);
+      syncAutoPlaylists(db, playlistId);
+      const playlist = getPlaylist(db, req.user!.id, playlistId);
       res.status(201).json(playlist);
     }),
   );
@@ -257,10 +263,17 @@ export function createPlaylistsRouter(db: Db): Router {
         sets.push('folder_id = ?');
         values.push(body.folderId);
       }
+      if (body.autoAdd !== undefined) {
+        sets.push('auto_add = ?');
+        values.push(body.autoAdd ? 1 : 0);
+      }
       if (sets.length > 0) {
         sets.push('updated_at = ?');
         values.push(nowIso(), playlistId);
         db.prepare(`UPDATE playlists SET ${sets.join(', ')} WHERE id = ?`).run(...values);
+      }
+      if (body.name !== undefined || body.autoAdd === true) {
+        syncAutoPlaylists(db, playlistId);
       }
       res.json(getPlaylist(db, req.user!.id, playlistId));
     }),

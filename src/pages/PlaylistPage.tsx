@@ -228,6 +228,7 @@ export function PlaylistPage() {
   const [description, setDescription] = useState('');
   const [visibility, setVisibility] = useState<Visibility>('private');
   const [folderId, setFolderId] = useState<number | null>(null);
+  const [autoAdd, setAutoAdd] = useState(true);
   const [busy, setBusy] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
   const [memberName, setMemberName] = useState('');
@@ -335,6 +336,7 @@ export function PlaylistPage() {
         description: description.trim(),
         visibility,
         folderId,
+        autoAdd,
       });
       await queryClient.invalidateQueries({ queryKey: ['playlist', playlistId] });
       await queryClient.invalidateQueries({ queryKey: ['playlists'] });
@@ -503,6 +505,7 @@ export function PlaylistPage() {
             {playlist.memberCount ? (
               <span>{t('{count} kolaborator', { count: playlist.memberCount })}</span>
             ) : null}
+            {playlist.autoAdd && <span>{t('Auto add')}</span>}
             {!online && <span className="offline-pill">{t('Offline')}</span>}
           </div>
           <div className="playlist-hero__actions">
@@ -540,6 +543,7 @@ export function PlaylistPage() {
                     setDescription(playlist.description);
                     setVisibility(playlist.visibility);
                     setFolderId(playlist.folderId ?? null);
+                    setAutoAdd(playlist.autoAdd);
                     setEditOpen(true);
                   }}
                 >
@@ -626,6 +630,17 @@ export function PlaylistPage() {
               maxLength={1000}
             />
           </label>
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={autoAdd}
+              onChange={(event) => setAutoAdd(event.target.checked)}
+            />
+            <span>{t('Auto add lagu baru berdasarkan judul playlist')}</span>
+          </label>
+          <p className="muted">
+            {t('Judul playlist dicocokkan dengan nama artist, album, genre, atau judul lagu.')}
+          </p>
           <label>
             {t('Visibilitas')}
             <select

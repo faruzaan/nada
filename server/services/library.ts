@@ -514,7 +514,7 @@ export function listPlaylists(
   const rows = db
     .prepare(
       `SELECT p.id, p.name, p.description, p.owner_id AS ownerId, u.username AS ownerName,
-         p.is_shared AS isShared, p.is_auto AS isAuto, p.folder_id AS folderId,
+         p.is_shared AS isShared, p.is_auto AS isAuto, p.auto_add AS autoAdd, p.folder_id AS folderId,
          (SELECT pm.role FROM playlist_members pm WHERE pm.playlist_id = p.id AND pm.user_id = ?) AS memberRole,
          (SELECT COUNT(*) FROM playlist_members pmc WHERE pmc.playlist_id = p.id) AS memberCount,
          COUNT(pi.id) AS trackCount,
@@ -562,6 +562,7 @@ export function listPlaylists(
       memberCount: num(row.memberCount),
       folderId: nullableNum(row.folderId),
       isAuto: bool(row.isAuto),
+      autoAdd: bool(row.autoAdd),
       trackCount: num(row.trackCount),
       durationMs: num(row.durationMs),
       updatedAt: str(row.updatedAt),
@@ -576,7 +577,7 @@ export function getPlaylist(db: Db, userId: number, playlistId: number): Playlis
   const row = db
     .prepare(
       `SELECT p.id, p.name, p.description, p.owner_id AS ownerId, u.username AS ownerName,
-         p.is_shared AS isShared, p.is_auto AS isAuto, p.folder_id AS folderId,
+         p.is_shared AS isShared, p.is_auto AS isAuto, p.auto_add AS autoAdd, p.folder_id AS folderId,
          (SELECT pm.role FROM playlist_members pm WHERE pm.playlist_id = p.id AND pm.user_id = ?) AS memberRole,
          (SELECT COUNT(*) FROM playlist_members pmc WHERE pmc.playlist_id = p.id) AS memberCount,
          COUNT(pi.id) AS trackCount,
@@ -635,6 +636,7 @@ export function getPlaylist(db: Db, userId: number, playlistId: number): Playlis
     memberCount: num(row.memberCount),
     folderId: nullableNum(row.folderId),
     isAuto: bool(row.isAuto),
+    autoAdd: bool(row.autoAdd),
     trackCount: num(row.trackCount),
     durationMs: num(row.durationMs),
     updatedAt: str(row.updatedAt),

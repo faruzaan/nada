@@ -71,6 +71,10 @@ maksimal 2 lagu per album dan 3 per artist. Komposisi target: 70% sonik,
 | DELETE | `/api/playlists/:id/items/:itemId` | Hapus item |
 | PUT | `/api/playlists/:id/order` | `{itemIds: number[]}` |
 
+Playlist memiliki field `autoAdd` (default `true`). Jika aktif, lagu baru otomatis
+ditambahkan saat judul playlist sama dengan nama artist, album, genre, atau judul
+lagu. Bisa diubah lewat `PATCH /api/playlists/:id` dengan body `{autoAdd: boolean}`.
+
 ## Remote control
 
 | Method | Path | Keterangan |

@@ -324,6 +324,10 @@ const EN: Record<string, string> = {
   'Gagal menghapus playlist': 'Failed to delete playlist',
   'Gagal mengubah urutan': 'Failed to reorder',
   'Playlist otomatis': 'Smart playlist',
+  'Auto add': 'Auto add',
+  'Auto add lagu baru berdasarkan judul playlist': 'Auto-add new songs based on playlist title',
+  'Judul playlist dicocokkan dengan nama artist, album, genre, atau judul lagu.':
+    'The playlist title is matched against artist, album, genre, or song title.',
   'Playlist bersama': 'Shared playlist',
   'Hapus playlist': 'Delete playlist',
   'Playlist masih kosong': 'Playlist is still empty',

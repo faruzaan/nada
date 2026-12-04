@@ -10,6 +10,7 @@ import type { Logger } from '../lib/logger';
 import { naturalCompare, normalizeWhitespace, sortName, splitArtistNames } from '../lib/text';
 import { nowIso, toIso } from '../lib/time';
 import { findFolderCover, processCover, removeAlbumCovers } from './covers';
+import { syncAutoPlaylists } from '../services/autoPlaylists';
 
 const AUDIO_EXTENSIONS = new Set(['.mp3', '.m4a', '.flac', '.ogg', '.oga', '.opus', '.wav', '.aac']);
 const LRC_EXTENSION = '.lrc';
@@ -554,6 +555,18 @@ export class LibraryScanner {
          SELECT t.id, t.title, t.artist_name, al.title, al.album_artist_name
          FROM tracks t JOIN albums al ON al.id = t.album_id`,
       );
+
+      try {
+        const auto = syncAutoPlaylists(this.db);
+        if (auto.added > 0) {
+          this.logger.info(
+            { added: auto.added, playlists: auto.playlists },
+            'auto playlists updated',
+          );
+        }
+      } catch (error) {
+        this.logger.warn({ err: error }, 'auto playlist sync failed');
+      }
 
       this.status.phase = 'done';
       this.status.running = false;

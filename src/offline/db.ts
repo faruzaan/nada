@@ -137,6 +137,7 @@ export async function offlinePlaylistDetail(
     isShared: false,
     visibility: 'private',
     isAuto: false,
+    autoAdd: false,
     trackCount: tracks.length,
     durationMs: tracks.reduce((total, track) => total + track.durationMs, 0),
     updatedAt: collection.downloadedAt,

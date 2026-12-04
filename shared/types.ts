@@ -61,6 +61,7 @@ export interface PlaylistSummary {
   memberCount?: number;
   folderId?: number | null;
   isAuto: boolean;
+  autoAdd: boolean;
   trackCount: number;
   durationMs: number;
   updatedAt: string;

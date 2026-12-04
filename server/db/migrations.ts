@@ -256,6 +256,12 @@ CREATE INDEX IF NOT EXISTS idx_uploads_user ON uploads(user_id, created_at);
 
 migrations.push(schemaV8);
 
+const schemaV9 = `
+ALTER TABLE playlists ADD COLUMN auto_add INTEGER NOT NULL DEFAULT 1;
+`;
+
+migrations.push(schemaV9);
+
 export function migrate(db: Database.Database): void {
   const current = Number(db.pragma('user_version', { simple: true }) ?? 0);
   for (let index = current; index < migrations.length; index += 1) {
