@@ -38,6 +38,7 @@ export function PlayerController() {
   const muted = usePlayer((state) => state.muted);
   const seekNonce = usePlayer((state) => state.seekNonce);
   const currentTime = usePlayer((state) => state.currentTime);
+  const sleepTimerEnd = usePlayer((state) => state.sleepTimerEnd);
 
   function finishSession(completed: boolean): void {
     const session = sessionRef.current;
@@ -48,6 +49,19 @@ export function PlayerController() {
     }
     session.reported = true;
   }
+
+  useEffect(() => {
+    if (!sleepTimerEnd) return;
+    const tick = () => {
+      if (Date.now() < sleepTimerEnd) return;
+      usePlayer.getState().setSleepTimer(null);
+      usePlayer.getState().setPlaying(false);
+      toast(t('Sleep timer selesai'), 'info');
+    };
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [sleepTimerEnd]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -231,6 +245,15 @@ export function PlayerController() {
 
     const onEnded = () => {
       const state = usePlayer.getState();
+      if (state.sleepAtTrackEnd) {
+        state.setSleepAtTrackEnd(false);
+        state.setPlaying(false);
+        if (sessionRef.current) {
+          sessionRef.current.maxPosition = state.duration || sessionRef.current.maxPosition;
+        }
+        finishSession(true);
+        return;
+      }
       if (sessionRef.current) {
         sessionRef.current.maxPosition = state.duration || sessionRef.current.maxPosition;
         finishSession(true);

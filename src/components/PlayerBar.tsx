@@ -9,6 +9,7 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
+  Timer,
   Volume1,
   Volume2,
   VolumeX,
@@ -24,7 +25,7 @@ import { useOfflineCover } from '../offline/useOfflineCover';
 import { useCurrentTrack, usePlayer } from '../player/store';
 import { Cover } from './Cover';
 import { FavoriteButton } from './FavoriteButton';
-import { Menu } from './Menu';
+import { Menu, type MenuItem } from './Menu';
 import { useUI } from '../ui/ui';
 
 function Range({
@@ -72,6 +73,8 @@ export function PlayerBar() {
   const localMuted = usePlayer((state) => state.muted);
   const localShuffle = usePlayer((state) => state.shuffle);
   const localRepeat = usePlayer((state) => state.repeat);
+  const sleepTimerEnd = usePlayer((state) => state.sleepTimerEnd);
+  const sleepAtTrackEnd = usePlayer((state) => state.sleepAtTrackEnd);
   const rightPanel = usePlayer((state) => state.rightPanel);
   const localQueueLength = usePlayer((state) => state.queue.length);
   const localToggle = usePlayer((state) => state.toggle);
@@ -85,6 +88,22 @@ export function PlayerBar() {
   const setRightPanel = usePlayer((state) => state.setRightPanel);
   const openAddToPlaylist = useUI((state) => state.openAddToPlaylist);
   const seekTimer = useRef<number | null>(null);
+  const sleepItems: MenuItem[] = [
+    { label: t('15 menit'), onSelect: () => usePlayer.getState().setSleepTimer(15) },
+    { label: t('30 menit'), onSelect: () => usePlayer.getState().setSleepTimer(30) },
+    { label: t('60 menit'), onSelect: () => usePlayer.getState().setSleepTimer(60) },
+    { label: t('90 menit'), onSelect: () => usePlayer.getState().setSleepTimer(90) },
+    { label: t('Akhir lagu'), onSelect: () => usePlayer.getState().setSleepAtTrackEnd(true) },
+    ...(sleepTimerEnd || sleepAtTrackEnd
+      ? [
+          {
+            label: t('Matikan sleep timer'),
+            onSelect: () => usePlayer.getState().setSleepTimer(null),
+            danger: true,
+          },
+        ]
+      : []),
+  ];
 
   const isPlaying = targetId ? Boolean(targetState?.isPlaying) : localIsPlaying;
   const currentTime = targetId ? targetState?.currentTime ?? 0 : localCurrentTime;
@@ -266,6 +285,12 @@ export function PlayerBar() {
           <ListMusic size={18} />
           {queueLength > 0 && <span className="queue-count">{queueLength}</span>}
         </button>
+        <Menu
+          items={sleepItems}
+          label={t('Sleep timer')}
+          className={`player-bar__sleep ${sleepTimerEnd || sleepAtTrackEnd ? 'is-active' : ''}`}
+          trigger={<Timer size={18} />}
+        />
         <div className="volume-control">
           <button type="button" className="icon-button" onClick={toggleMute} aria-label={t('Bisukan')}>
             <VolumeIcon size={18} />

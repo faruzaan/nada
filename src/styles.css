@@ -6162,3 +6162,33 @@ select {
     display: none;
   }
 }
+
+.player-bar__sleep.is-active {
+  color: var(--accent-2);
+}
+
+.queue-list__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.queue-item__grip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  flex: 0 0 auto;
+  color: var(--faint);
+  cursor: grab;
+}
+
+.queue-item__grip:active {
+  cursor: grabbing;
+}
+
+.queue-item.is-dragging {
+  opacity: 0.55;
+}

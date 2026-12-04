@@ -19,6 +19,8 @@ export interface PlayerState {
   seekNonce: number;
   nowPlayingOpen: boolean;
   rightPanel: RightPanel;
+  sleepTimerEnd: number | null;
+  sleepAtTrackEnd: boolean;
   playQueue: (tracks: Track[], startIndex?: number, contextLabel?: string | null) => void;
   applySession: (session: {
     queue: Track[];
@@ -36,6 +38,7 @@ export interface PlayerState {
   appendToQueue: (tracks: Track[], contextLabel?: string | null) => void;
   playNext: (track: Track) => void;
   removeFromQueue: (index: number) => void;
+  moveInQueue: (from: number, to: number) => void;
   clearQueue: () => void;
   jumpTo: (index: number) => void;
   toggle: () => void;
@@ -52,6 +55,8 @@ export interface PlayerState {
   openNowPlaying: () => void;
   closeNowPlaying: () => void;
   setRightPanel: (panel: RightPanel) => void;
+  setSleepTimer: (minutes: number | null) => void;
+  setSleepAtTrackEnd: (enabled: boolean) => void;
   updateTrackFavorite: (trackId: number, isFavorite: boolean) => void;
   replaceQueue: (tracks: Track[]) => void;
 }
@@ -76,6 +81,8 @@ export const usePlayer = create<PlayerState>()(
       seekNonce: 0,
       nowPlayingOpen: false,
       rightPanel: null,
+      sleepTimerEnd: null,
+      sleepAtTrackEnd: false,
 
       playQueue: (tracks, startIndex = 0, contextLabel = null) => {
         if (tracks.length === 0) return;
@@ -169,6 +176,29 @@ export const usePlayer = create<PlayerState>()(
               seekNonce: state.seekNonce + 1,
             };
           }
+          return { queue, index };
+        });
+      },
+
+      moveInQueue: (from, to) => {
+        set((state) => {
+          if (
+            from === to ||
+            from < 0 ||
+            to < 0 ||
+            from >= state.queue.length ||
+            to >= state.queue.length
+          ) {
+            return state;
+          }
+          const queue = [...state.queue];
+          const [item] = queue.splice(from, 1);
+          if (!item) return state;
+          queue.splice(to, 0, item);
+          let index = state.index;
+          if (state.index === from) index = to;
+          else if (from < state.index && to >= state.index) index -= 1;
+          else if (from > state.index && to <= state.index) index += 1;
           return { queue, index };
         });
       },
@@ -302,6 +332,13 @@ export const usePlayer = create<PlayerState>()(
       openNowPlaying: () => set({ nowPlayingOpen: true }),
       closeNowPlaying: () => set({ nowPlayingOpen: false }),
       setRightPanel: (panel) => set({ rightPanel: panel }),
+      setSleepTimer: (minutes) =>
+        set({
+          sleepTimerEnd: minutes ? Date.now() + minutes * 60_000 : null,
+          sleepAtTrackEnd: false,
+        }),
+      setSleepAtTrackEnd: (enabled) =>
+        set({ sleepAtTrackEnd: enabled, sleepTimerEnd: null }),
 
       updateTrackFavorite: (trackId, isFavorite) =>
         set((state) => ({
