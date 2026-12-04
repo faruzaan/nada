@@ -68,6 +68,12 @@ export function SettingsPage() {
   const [subsonicBusy, setSubsonicBusy] = useState(false);
   const [uploadBusy, setUploadBusy] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [uploadCurrent, setUploadCurrent] = useState<{
+    index: number;
+    total: number;
+    name: string;
+    processing: boolean;
+  } | null>(null);
   const [duplicateBusyId, setDuplicateBusyId] = useState<number | null>(null);
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const [theme, setTheme] = useState<Theme>(() => readTheme());
@@ -193,18 +199,23 @@ export function SettingsPage() {
     toast(t('API key disalin'), 'success');
   }
 
-  function sendUpload(files: File[]): Promise<{ uploaded?: unknown[]; message?: string }> {
+  function sendUpload(
+    file: File,
+    onProgress: (loaded: number) => void,
+    onSent: () => void,
+  ): Promise<{ uploaded?: unknown[]; message?: string }> {
     return new Promise((resolve, reject) => {
       const form = new FormData();
-      for (const file of files) form.append('files', file);
+      form.append('files', file);
       const xhr = new XMLHttpRequest();
       xhr.open('POST', '/api/admin/uploads');
       xhr.withCredentials = true;
       xhr.setRequestHeader('Accept', 'application/json');
       xhr.upload.addEventListener('progress', (event) => {
-        if (!event.lengthComputable || event.total <= 0) return;
-        setUploadProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+        if (!event.lengthComputable) return;
+        onProgress(event.loaded);
       });
+      xhr.upload.addEventListener('load', onSent);
       xhr.addEventListener('load', () => {
         let payload: { uploaded?: unknown[]; message?: string } | null = null;
         try {
@@ -226,18 +237,67 @@ export function SettingsPage() {
 
   async function uploadFiles(files: FileList | null) {
     if (!files?.length) return;
+    const list = Array.from(files);
+    const totalBytes = list.reduce((sum, file) => sum + file.size, 0);
+    let sentBytes = 0;
+    let uploadedCount = 0;
+    const failures: string[] = [];
     setUploadBusy(true);
     setUploadProgress(0);
     try {
-      const payload = await sendUpload(Array.from(files));
+      for (let index = 0; index < list.length; index += 1) {
+        const file = list[index]!;
+        setUploadCurrent({
+          index: index + 1,
+          total: list.length,
+          name: file.name,
+          processing: false,
+        });
+        setUploadProgress(totalBytes > 0 ? Math.round((sentBytes / totalBytes) * 100) : 0);
+        try {
+          const payload = await sendUpload(
+            file,
+            (loaded) => {
+              if (totalBytes <= 0) return;
+              const overall = Math.min(
+                100,
+                Math.round(((sentBytes + Math.min(loaded, file.size)) / totalBytes) * 100),
+              );
+              setUploadProgress(overall);
+            },
+            () => {
+              setUploadCurrent((current) =>
+                current ? { ...current, processing: true } : current,
+              );
+            },
+          );
+          uploadedCount += payload.uploaded?.length ?? 1;
+          sentBytes += file.size;
+        } catch (error) {
+          failures.push(error instanceof Error ? error.message : t('Gagal mengunggah file'));
+          sentBytes += file.size;
+        }
+        setUploadProgress(totalBytes > 0 ? Math.round((sentBytes / totalBytes) * 100) : 100);
+      }
+
       await queryClient.invalidateQueries({ queryKey: ['admin-uploads'] });
       await queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
-      toast(t('{count} file diunggah', { count: payload.uploaded?.length ?? 0 }), 'success');
-    } catch (error) {
-      toast(error instanceof Error ? error.message : t('Gagal mengunggah file'), 'error');
+      if (uploadedCount > 0) {
+        toast(t('{count} file diunggah', { count: uploadedCount }), 'success');
+      }
+      if (failures.length > 0) {
+        toast(
+          t('{count} file gagal diunggah: {message}', {
+            count: failures.length,
+            message: failures[0],
+          }),
+          'error',
+        );
+      }
     } finally {
       setUploadBusy(false);
       setUploadProgress(null);
+      setUploadCurrent(null);
       if (uploadInputRef.current) uploadInputRef.current.value = '';
     }
   }
@@ -667,12 +727,19 @@ export function SettingsPage() {
                       style={{ width: `${uploadProgress ?? 0}%` }}
                     />
                   </div>
-                  <span className="upload-progress__label">
-                    {uploadProgress === null || uploadProgress === 0
-                      ? t('Mengunggah…')
-                      : uploadProgress >= 100
-                        ? t('Memproses file…')
-                        : t('Mengunggah… {percent}%', { percent: uploadProgress })}
+                  <span className="upload-progress__label" title={uploadCurrent?.name}>
+                    {uploadCurrent
+                      ? uploadCurrent.processing
+                        ? t('Memproses {current}/{total}…', {
+                            current: uploadCurrent.index,
+                            total: uploadCurrent.total,
+                          })
+                        : t('Mengunggah {current}/{total} · {percent}%', {
+                            current: uploadCurrent.index,
+                            total: uploadCurrent.total,
+                            percent: uploadProgress ?? 0,
+                          })
+                      : t('Mengunggah…')}
                   </span>
                 </div>
               )}

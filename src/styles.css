@@ -7125,10 +7125,13 @@ button.filter-chip {
 }
 
 .upload-progress__label {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.04em;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }

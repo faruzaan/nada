@@ -227,7 +227,7 @@ export function createUploadsRouter(
 
           let source = file.path;
           try {
-            await execFileAsync('ffmpeg', args);
+            await execFileAsync('ffmpeg', args, { timeout: 5 * 60 * 1000 });
             source = output;
           } catch {
             await fs.promises.unlink(output).catch(() => undefined);
