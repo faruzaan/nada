@@ -214,7 +214,27 @@ export const usePlayer = create<PlayerState>()(
           const candidates = state.queue
             .map((_, index) => index)
             .filter((index) => index !== state.index);
-          nextIndex = candidates[Math.floor(Math.random() * candidates.length)] ?? 0;
+          const weights = candidates.map((index) => {
+            const track = state.queue[index];
+            if (!track) return 1;
+            const plays = Math.min(track.playCount ?? 0, 25);
+            const favorite = track.isFavorite ? 2.5 : 1;
+            const days = track.lastPlayedAt
+              ? (Date.now() - new Date(track.lastPlayedAt).getTime()) / 86_400_000
+              : 365;
+            const recency = days < 1 ? 0.35 : days < 3 ? 0.6 : days < 14 ? 0.85 : 1;
+            return (1 + plays * 0.4) * favorite * recency;
+          });
+          const total = weights.reduce((sum, weight) => sum + weight, 0);
+          let pick = Math.random() * total;
+          nextIndex = candidates[candidates.length - 1] ?? 0;
+          for (let index = 0; index < candidates.length; index += 1) {
+            pick -= weights[index] ?? 0;
+            if (pick <= 0) {
+              nextIndex = candidates[index] ?? nextIndex;
+              break;
+            }
+          }
         } else {
           nextIndex = state.index + 1;
         }
