@@ -16,6 +16,7 @@ import { createFavoritesRouter } from './routes/favorites';
 import { createLibraryRouter } from './routes/library';
 import { createPlaybackRouter } from './routes/playback';
 import { createPlaylistsRouter } from './routes/playlists';
+import { createPlaylistFoldersRouter } from './routes/playlistFolders';
 import { createProfilesRouter } from './routes/profiles';
 import { createRatingsRouter } from './routes/ratings';
 import { createStatsRouter } from './routes/stats';
@@ -129,6 +130,7 @@ export function createApp(deps: AppDependencies): Express {
   api.use(createPlaybackRouter(db, config));
   api.use(createFavoritesRouter(db));
   api.use(createPlaylistsRouter(db));
+  api.use(createPlaylistFoldersRouter(db));
   api.use(createProfilesRouter(db));
   api.use(createRatingsRouter(db));
   api.use(createStatsRouter(db));

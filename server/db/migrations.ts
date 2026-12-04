@@ -228,6 +228,20 @@ CREATE INDEX IF NOT EXISTS idx_track_ratings_track ON track_ratings(track_id);
 
 migrations.push(schemaV6);
 
+const schemaV7 = `
+CREATE TABLE IF NOT EXISTS playlist_folders (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_playlist_folders_user ON playlist_folders(user_id);
+ALTER TABLE playlists ADD COLUMN folder_id INTEGER REFERENCES playlist_folders(id) ON DELETE SET NULL;
+`;
+
+migrations.push(schemaV7);
+
 export function migrate(db: Database.Database): void {
   const current = Number(db.pragma('user_version', { simple: true }) ?? 0);
   for (let index = current; index < migrations.length; index += 1) {

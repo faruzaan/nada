@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import type {
   PlaylistDetail,
+  PlaylistFolder,
   PlaylistMember,
   PlaylistTrack,
   SearchResults,
@@ -226,6 +227,7 @@ export function PlaylistPage() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [visibility, setVisibility] = useState<Visibility>('private');
+  const [folderId, setFolderId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
   const [memberName, setMemberName] = useState('');
@@ -266,6 +268,11 @@ export function PlaylistPage() {
     queryFn: () =>
       api.get<{ items: PlaylistMember[] }>(`/api/playlists/${playlistId}/members`),
     enabled: online && Number.isInteger(playlistId) && canManageMembers,
+  });
+  const folders = useQuery({
+    queryKey: ['playlist-folders'],
+    queryFn: () => api.get<{ items: PlaylistFolder[] }>('/api/playlist-folders'),
+    enabled: online && Boolean(user),
   });
   const existingIds = useMemo(
     () => new Set((playlist?.tracks ?? []).map((track) => track.id)),
@@ -327,6 +334,7 @@ export function PlaylistPage() {
         name: name.trim(),
         description: description.trim(),
         visibility,
+        folderId,
       });
       await queryClient.invalidateQueries({ queryKey: ['playlist', playlistId] });
       await queryClient.invalidateQueries({ queryKey: ['playlists'] });
@@ -531,6 +539,7 @@ export function PlaylistPage() {
                     setName(playlist.name);
                     setDescription(playlist.description);
                     setVisibility(playlist.visibility);
+                    setFolderId(playlist.folderId ?? null);
                     setEditOpen(true);
                   }}
                 >
@@ -625,6 +634,22 @@ export function PlaylistPage() {
             >
               <option value="private">{t('Private — hanya saya')}</option>
               <option value="public">{t('Public — semua user')}</option>
+            </select>
+          </label>
+          <label>
+            {t('Folder')}
+            <select
+              value={folderId ?? ''}
+              onChange={(event) =>
+                setFolderId(event.target.value ? Number(event.target.value) : null)
+              }
+            >
+              <option value="">{t('Tanpa folder')}</option>
+              {(folders.data?.items ?? []).map((folder) => (
+                <option key={folder.id} value={folder.id}>
+                  {folder.name}
+                </option>
+              ))}
             </select>
           </label>
           <div className="row-actions">

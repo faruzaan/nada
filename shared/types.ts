@@ -59,6 +59,7 @@ export interface PlaylistSummary {
   visibility: Visibility;
   role?: 'owner' | 'editor' | 'viewer' | null;
   memberCount?: number;
+  folderId?: number | null;
   isAuto: boolean;
   trackCount: number;
   durationMs: number;
@@ -77,6 +78,14 @@ export interface PlaylistMember {
   username: string;
   role: 'owner' | 'editor' | 'viewer';
   createdAt: string | null;
+}
+
+export interface PlaylistFolder {
+  id: number;
+  name: string;
+  playlistCount: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface ArtistSummary {

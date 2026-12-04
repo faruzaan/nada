@@ -6653,3 +6653,43 @@ button.filter-chip {
   font-size: 12px;
   text-align: right;
 }
+
+.folder-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+
+.folder-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.folder-chip:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.folder-chip.is-active {
+  border-color: rgba(34, 211, 238, 0.5);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.folder-chip span {
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.folder-chip--add {
+  border-style: dashed;
+}

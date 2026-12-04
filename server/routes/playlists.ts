@@ -11,6 +11,7 @@ const createSchema = z.object({
   description: z.string().max(1000).optional().default(''),
   isShared: z.boolean().optional().default(false),
   visibility: z.enum(['private', 'public']).optional(),
+  folderId: z.number().int().positive().nullable().optional(),
 });
 
 const updateSchema = z.object({
@@ -18,6 +19,7 @@ const updateSchema = z.object({
   description: z.string().max(1000).optional(),
   isShared: z.boolean().optional(),
   visibility: z.enum(['private', 'public']).optional(),
+  folderId: z.number().int().positive().nullable().optional(),
 });
 
 const addItemsSchema = z.object({
@@ -124,16 +126,25 @@ export function createPlaylistsRouter(db: Db): Router {
       const body = createSchema.parse(req.body);
       const isShared =
         body.visibility !== undefined ? body.visibility === 'public' : body.isShared;
+      let folderId: number | null = null;
+      if (body.folderId) {
+        const folder = db
+          .prepare('SELECT id FROM playlist_folders WHERE id = ? AND user_id = ?')
+          .get(body.folderId, req.user!.id);
+        if (!folder) badRequest('Folder tidak ditemukan');
+        folderId = body.folderId;
+      }
       const result = db
         .prepare(
-          `INSERT INTO playlists (owner_id, name, description, is_shared, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO playlists (owner_id, name, description, is_shared, folder_id, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           req.user!.id,
           body.name,
           body.description ?? '',
           isShared ? 1 : 0,
+          folderId,
           nowIso(),
           nowIso(),
         );
@@ -235,6 +246,16 @@ export function createPlaylistsRouter(db: Db): Router {
       } else if (body.isShared !== undefined) {
         sets.push('is_shared = ?');
         values.push(body.isShared ? 1 : 0);
+      }
+      if (body.folderId !== undefined) {
+        if (body.folderId !== null) {
+          const folder = db
+            .prepare('SELECT id FROM playlist_folders WHERE id = ? AND user_id = ?')
+            .get(body.folderId, req.user!.id);
+          if (!folder) badRequest('Folder tidak ditemukan');
+        }
+        sets.push('folder_id = ?');
+        values.push(body.folderId);
       }
       if (sets.length > 0) {
         sets.push('updated_at = ?');

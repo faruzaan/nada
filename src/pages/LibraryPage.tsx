@@ -1,13 +1,14 @@
 import { t } from '../i18n';
 import { useCallback, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Download, Heart, Library, ListMusic, Music2 } from 'lucide-react';
 import type {
   AlbumSummary,
   ArtistSummary,
   Paginated,
+  PlaylistFolder,
   PlaylistSummary,
   Track,
 } from '../../shared/types';
@@ -21,6 +22,7 @@ import { CardSkeleton, RowSkeleton } from '../components/Skeleton';
 import { TrackList } from '../components/TrackList';
 import { useOnline } from '../lib/useOnline';
 import { getOfflineCollections } from '../offline/db';
+import { toast } from '../ui/toast';
 
 type Tab = 'albums' | 'artists' | 'songs' | 'playlists' | 'downloaded';
 
@@ -51,11 +53,13 @@ function Sentinel({ onVisible, disabled }: { onVisible: () => void; disabled: bo
 
 export function LibraryPage() {
   const [params, setParams] = useSearchParams();
+  const queryClient = useQueryClient();
   const tab = (params.get('tab') as Tab | null) ?? 'albums';
   const genre = params.get('genre');
   const year = params.get('year') ?? '';
   const favoriteOnly = params.get('favorite') === '1';
   const lyricsOnly = params.get('lyrics') === '1';
+  const folderFilter = params.get('folder') ?? '';
   const sort = params.get('sort') ?? (tab === 'songs' ? 'title' : 'recent');
   const online = useOnline();
   const { user } = useAuth();
@@ -157,6 +161,12 @@ export function LibraryPage() {
     enabled: online && tab === 'playlists',
   });
 
+  const folders = useQuery({
+    queryKey: ['playlist-folders'],
+    queryFn: () => api.get<{ items: PlaylistFolder[] }>('/api/playlist-folders'),
+    enabled: online && tab === 'playlists',
+  });
+
   const offlineCollections = useLiveQuery(
     () => (user ? getOfflineCollections(user.id) : Promise.resolve([])),
     [user?.id],
@@ -175,6 +185,28 @@ export function LibraryPage() {
   const albumItems = albums.data?.pages.flatMap((page) => page.items) ?? [];
   const artistItems = artists.data?.pages.flatMap((page) => page.items) ?? [];
   const songItems = songs.data?.pages.flatMap((page) => page.items) ?? [];
+  const playlistItems = playlists.data?.items ?? [];
+  const visiblePlaylists = folderFilter
+    ? playlistItems.filter(
+        (playlist) =>
+          (playlist.role === 'owner' || playlist.role === 'editor') &&
+          (folderFilter === 'none'
+            ? playlist.folderId == null
+            : String(playlist.folderId) === folderFilter),
+      )
+    : playlistItems;
+
+  async function createFolder() {
+    const folderName = window.prompt(t('Nama folder'));
+    if (!folderName?.trim()) return;
+    try {
+      await api.post('/api/playlist-folders', { name: folderName.trim() });
+      await queryClient.invalidateQueries({ queryKey: ['playlist-folders'] });
+      toast(t('Folder dibuat'), 'success');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : t('Gagal membuat folder'), 'error');
+    }
+  }
 
   return (
     <div className="page page--library">
@@ -389,6 +421,40 @@ export function LibraryPage() {
 
       {online && tab === 'playlists' && (
         <>
+          <div className="folder-row">
+            <button
+              type="button"
+              className={`folder-chip ${!folderFilter ? 'is-active' : ''}`}
+              onClick={() => setParam('folder', null)}
+            >
+              {t('Semua playlist')}
+            </button>
+            <button
+              type="button"
+              className={`folder-chip ${folderFilter === 'none' ? 'is-active' : ''}`}
+              onClick={() => setParam('folder', 'none')}
+            >
+              {t('Tanpa folder')}
+            </button>
+            {(folders.data?.items ?? []).map((folder) => (
+              <button
+                key={folder.id}
+                type="button"
+                className={`folder-chip ${folderFilter === String(folder.id) ? 'is-active' : ''}`}
+                onClick={() => setParam('folder', String(folder.id))}
+              >
+                {folder.name}
+                <span>{folder.playlistCount}</span>
+              </button>
+            ))}
+            <button
+              type="button"
+              className="folder-chip folder-chip--add"
+              onClick={() => void createFolder()}
+            >
+              + {t('Folder baru')}
+            </button>
+          </div>
           {publicLiked.data?.items.length ? (
             <section className="section">
               <div className="section__header">
@@ -419,17 +485,17 @@ export function LibraryPage() {
                 <CardSkeleton key={index} />
               ))}
             </div>
-          ) : playlists.data?.items.length ? (
+          ) : visiblePlaylists.length ? (
             <div className="card-grid">
-              {playlists.data.items.map((playlist) => (
+              {visiblePlaylists.map((playlist) => (
                 <PlaylistCard key={playlist.id} playlist={playlist} />
               ))}
             </div>
           ) : (
             <EmptyState
               icon={<ListMusic size={30} />}
-              title={t('Belum ada playlist')}
-              message={t('Buat playlist dari sidebar.')}
+              title={folderFilter ? t('Folder ini kosong') : t('Belum ada playlist')}
+              message={folderFilter ? t('Pindahkan playlist ke folder ini.') : t('Buat playlist dari sidebar.')}
             />
           )}
         </>
