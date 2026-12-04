@@ -1,6 +1,6 @@
 [package]
 name = "nada-desktop"
-version = "0.2.5"
+version = "0.2.6"
 description = "Nada desktop client"
 authors = ["faruzaan"]
 edition = "2021"

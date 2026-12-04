@@ -3,6 +3,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::webview::PageLoadEvent;
 use tauri::{AppHandle, Manager, WindowEvent};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 use tauri_plugin_updater::UpdaterExt;
@@ -34,6 +35,43 @@ fn install_panic_hook() {
     std::panic::set_hook(Box::new(|info| {
         log_line(&format!("panic: {info}"));
     }));
+}
+
+/// Clear the WebView cache and service worker once per desktop version.
+///
+/// The desktop shell loads the remote web app. Without this, WebView2 can keep
+/// serving an old app bundle after a web release and hide newly added settings
+/// such as theme and language. Cookies and localStorage are intentionally kept,
+/// so the user stays signed in and their preferences survive.
+fn cache_refresh_script() -> String {
+    let version = env!("CARGO_PKG_VERSION");
+    format!(
+        r#"
+(function () {{
+  const version = "{version}";
+  const key = "nada.desktopCacheVersion";
+  let previous = null;
+  try {{ previous = localStorage.getItem(key); }} catch {{}}
+  if (previous === version) return;
+  try {{ localStorage.setItem(key, version); }} catch {{}}
+  (async () => {{
+    try {{
+      if ("serviceWorker" in navigator) {{
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(registrations.map((registration) => registration.unregister()));
+      }}
+    }} catch {{}}
+    try {{
+      if ("caches" in window) {{
+        const keys = await caches.keys();
+        await Promise.all(keys.map((cache) => caches.delete(cache)));
+      }}
+    }} catch {{}}
+    window.location.reload();
+  }})();
+}})();
+"#
+    )
 }
 
 fn show_window(app: &AppHandle) {
@@ -134,6 +172,11 @@ pub fn run() {
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .on_page_load(|webview, payload| {
+            if payload.event() == PageLoadEvent::Finished {
+                let _ = webview.eval(cache_refresh_script());
+            }
+        })
         .setup(|app| {
             let handle = app.handle().clone();
             log_line("nada: setup start");

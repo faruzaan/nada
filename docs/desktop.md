@@ -20,6 +20,10 @@ Nada server.
   - Tombol **Putar di sini** mengembalikan playback ke perangkat ini.
   - Media keys, tray, dan keyboard shortcuts ikut mengontrol perangkat tujuan.
 - Auto-update checks at launch and from the tray.
+- Pada setiap versi desktop baru, cache WebView2 dan service worker dibersihkan
+  sekali. Cookie dan localStorage tetap disimpan, jadi login dan preferensi
+  tidak hilang. Ini memastikan fitur web terbaru (misalnya tema dan bahasa)
+  langsung muncul setelah update.
 
 ## Prerequisites (Windows build)
 
@@ -44,8 +48,8 @@ npm run desktop:build
 Artifacts:
 
 ```text
-src-tauri/target/release/bundle/nsis/Nada_0.2.5_x64-setup.exe
-src-tauri/target/release/bundle/msi/Nada_0.2.5_x64_en-US.msi
+src-tauri/target/release/bundle/nsis/Nada_0.2.6_x64-setup.exe
+src-tauri/target/release/bundle/msi/Nada_0.2.6_x64_en-US.msi
 ```
 
 ## Release via GitHub Actions
@@ -58,8 +62,8 @@ Workflow: `.github/workflows/desktop.yml`
 2. Bump version di `src-tauri/tauri.conf.json` dan `src-tauri/Cargo.toml`.
 3. Push tag:
    ```bash
-   git tag v0.2.5
-   git push origin v0.2.5
+   git tag v0.2.6
+   git push origin v0.2.6
    ```
 4. GitHub Actions membuild NSIS + MSI, lalu publish GitHub Release.
 5. Auto-update membaca `latest.json` dari release terbaru.
