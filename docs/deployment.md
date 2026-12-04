@@ -195,3 +195,30 @@ https://media.faruzaan.web.id/api/health
 
 Endpoint publik ini hanya mengembalikan jumlah library dan status scan, bukan
 data user.
+
+## Upload musik oleh admin
+
+Admin bisa mengunggah file audio dari **Settings → Upload musik**. File masuk ke
+folder `Nada Uploads` di dalam `MUSIC_DIR` dan langsung dipindai oleh scanner.
+
+Agar container bisa menulis ke library:
+
+```bash
+sudo chmod 775 /var/lib/jellyfin/Music
+```
+
+Docker Compose menambahkan group musik host (default `111` untuk Jellyfin):
+
+```yaml
+    group_add:
+      - "111"
+```
+
+Sesuaikan angka itu dengan group pemilik folder musik:
+
+```bash
+stat -c '%g' /var/lib/jellyfin/Music
+```
+
+Batas upload: 20 file sekaligus, maksimal 512 MB per file. File hanya bisa
+dihapus dari halaman upload jika berada di folder `Nada Uploads`.

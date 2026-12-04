@@ -6937,3 +6937,52 @@ button.filter-chip {
     grid-template-columns: 1fr;
   }
 }
+
+.upload-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.upload-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 5px;
+  border-radius: 8px;
+}
+
+.upload-row:hover {
+  background: var(--surface-2);
+}
+
+.upload-row__meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.upload-row__meta strong,
+.upload-row__meta small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-row__meta strong {
+  font-size: 12.5px;
+}
+
+.upload-row__meta small {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.upload-row__size {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  white-space: nowrap;
+}

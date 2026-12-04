@@ -8,8 +8,10 @@ services:
     ports:
       - "127.0.0.1:8300:8300"
     volumes:
-      - /var/lib/jellyfin/Music:/music:ro
+      - /var/lib/jellyfin/Music:/music:rw
       - ./data:/data
+    group_add:
+      - "111"
     environment:
       NODE_ENV: production
       PORT: 8300

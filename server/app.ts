@@ -22,6 +22,7 @@ import { createProfilesRouter } from './routes/profiles';
 import { createRatingsRouter } from './routes/ratings';
 import { createStatsRouter } from './routes/stats';
 import { createSubsonicRouter } from './routes/subsonic';
+import { createUploadsRouter } from './routes/uploads';
 import { errorHandler, HttpError } from './lib/errors';
 import type { Logger } from './lib/logger';
 import { tableCount } from './db';
@@ -140,6 +141,7 @@ export function createApp(deps: AppDependencies): Express {
   api.use(createDevicesRouter(devices));
   api.use(createJamRouter(jam));
   api.use('/admin', requireAdmin, createAdminRouter(db, config, scanner, enricher));
+  api.use('/admin', requireAdmin, createUploadsRouter(db, config, scanner));
   api.use((_req, res) => {
     res.status(404).json({ error: 'not_found', message: 'Endpoint tidak ditemukan' });
   });

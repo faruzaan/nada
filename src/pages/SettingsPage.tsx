@@ -1,5 +1,5 @@
 import { t, useI18n, type Locale } from '../i18n';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Activity,
@@ -10,6 +10,7 @@ import {
   Lock,
   LogOut,
   RefreshCw,
+  UploadCloud,
   ScanSearch,
   Shield,
   Sparkles,
@@ -37,6 +38,16 @@ interface AdminUser {
   lastLoginAt: string | null;
 }
 
+interface UploadItem {
+  id: number;
+  title: string;
+  artistName: string;
+  albumTitle: string;
+  filePath: string;
+  fileSize: number;
+  addedAt: string;
+}
+
 function StatCard({ label, value, icon }: { label: string; value: string; icon: React.ReactNode }) {
   return (
     <div className="stat-card">
@@ -56,6 +67,8 @@ export function SettingsPage() {
   const queryClient = useQueryClient();
   const [privacyBusy, setPrivacyBusy] = useState(false);
   const [subsonicBusy, setSubsonicBusy] = useState(false);
+  const [uploadBusy, setUploadBusy] = useState(false);
+  const uploadInputRef = useRef<HTMLInputElement>(null);
   const [theme, setTheme] = useState<Theme>(() => readTheme());
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -84,6 +97,12 @@ export function SettingsPage() {
     queryKey: ['subsonic-key'],
     queryFn: () => api.get<{ apiKey: string | null }>('/api/auth/subsonic-key'),
     enabled: online,
+  });
+  const uploads = useQuery({
+    queryKey: ['admin-uploads'],
+    queryFn: () => api.get<{ items: UploadItem[] }>('/api/admin/uploads'),
+    enabled: Boolean(isAdmin && online),
+    refetchInterval: isAdmin ? 3000 : false,
   });
 
   async function submitPassword(event: React.FormEvent) {
@@ -160,6 +179,46 @@ export function SettingsPage() {
   function copySubsonicKey(apiKey: string) {
     void navigator.clipboard?.writeText(apiKey);
     toast(t('API key disalin'), 'success');
+  }
+
+  async function uploadFiles(files: FileList | null) {
+    if (!files?.length) return;
+    setUploadBusy(true);
+    try {
+      const form = new FormData();
+      for (const file of Array.from(files)) form.append('files', file);
+      const response = await fetch('/api/admin/uploads', {
+        method: 'POST',
+        credentials: 'include',
+        body: form,
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | { uploaded?: unknown[]; message?: string }
+        | null;
+      if (!response.ok) {
+        throw new Error(payload?.message ?? t('Gagal mengunggah file'));
+      }
+      await queryClient.invalidateQueries({ queryKey: ['admin-uploads'] });
+      await queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
+      toast(t('{count} file diunggah', { count: payload?.uploaded?.length ?? 0 }), 'success');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : t('Gagal mengunggah file'), 'error');
+    } finally {
+      setUploadBusy(false);
+      if (uploadInputRef.current) uploadInputRef.current.value = '';
+    }
+  }
+
+  async function deleteUpload(item: UploadItem) {
+    if (!window.confirm(t('Hapus file upload {name}?', { name: item.title }))) return;
+    try {
+      await api.delete(`/api/admin/uploads/${item.id}`);
+      await queryClient.invalidateQueries({ queryKey: ['admin-uploads'] });
+      await queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
+      toast(t('File dihapus'), 'success');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : t('Gagal menghapus file'), 'error');
+    }
   }
 
   async function triggerScan() {
@@ -510,6 +569,59 @@ export function SettingsPage() {
             ) : (
               <p className="muted">{t('Gagal memuat statistik.')}</p>
             )}
+          </section>
+
+          <section className="settings-section">
+            <div className="settings-section__head">
+              <div className="settings-icon">
+                <UploadCloud size={20} />
+              </div>
+              <div>
+                <h2>{t('Upload musik')}</h2>
+                <p className="muted">
+                  {t('Hanya admin yang bisa mengunggah dan menghapus file.')}
+                </p>
+              </div>
+            </div>
+            <div className="settings-form">
+              <label>
+                {t('Unggah file audio')}
+                <input
+                  ref={uploadInputRef}
+                  type="file"
+                  multiple
+                  accept=".mp3,.flac,.m4a,.aac,.ogg,.opus,.wav,.aiff,.aif,.wma,.alac,audio/*"
+                  onChange={(event) => void uploadFiles(event.target.files)}
+                  disabled={uploadBusy}
+                />
+              </label>
+              {uploadBusy && <p className="muted">{t('Mengunggah…')}</p>}
+              {uploads.data?.items.length ? (
+                <div className="upload-list">
+                  {uploads.data.items.map((item) => (
+                    <div className="upload-row" key={item.id}>
+                      <div className="upload-row__meta">
+                        <strong>{item.title}</strong>
+                        <small>
+                          {item.artistName} · {item.albumTitle}
+                        </small>
+                      </div>
+                      <span className="upload-row__size">{formatBytes(item.fileSize)}</span>
+                      <button
+                        type="button"
+                        className="icon-button icon-button--small"
+                        onClick={() => void deleteUpload(item)}
+                        aria-label={t('Hapus {name}', { name: item.title })}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="muted">{t('Belum ada file upload.')}</p>
+              )}
+            </div>
           </section>
 
           <section className="settings-section">
