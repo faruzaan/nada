@@ -67,6 +67,7 @@ export function SettingsPage() {
   const [privacyBusy, setPrivacyBusy] = useState(false);
   const [subsonicBusy, setSubsonicBusy] = useState(false);
   const [uploadBusy, setUploadBusy] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [duplicateBusyId, setDuplicateBusyId] = useState<number | null>(null);
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const [theme, setTheme] = useState<Theme>(() => readTheme());
@@ -192,30 +193,51 @@ export function SettingsPage() {
     toast(t('API key disalin'), 'success');
   }
 
+  function sendUpload(files: File[]): Promise<{ uploaded?: unknown[]; message?: string }> {
+    return new Promise((resolve, reject) => {
+      const form = new FormData();
+      for (const file of files) form.append('files', file);
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/admin/uploads');
+      xhr.withCredentials = true;
+      xhr.setRequestHeader('Accept', 'application/json');
+      xhr.upload.addEventListener('progress', (event) => {
+        if (!event.lengthComputable || event.total <= 0) return;
+        setUploadProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+      });
+      xhr.addEventListener('load', () => {
+        let payload: { uploaded?: unknown[]; message?: string } | null = null;
+        try {
+          payload = JSON.parse(xhr.responseText) as { uploaded?: unknown[]; message?: string };
+        } catch {
+          // response is not JSON
+        }
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(payload ?? {});
+          return;
+        }
+        reject(new Error(payload?.message ?? t('Gagal mengunggah file')));
+      });
+      xhr.addEventListener('error', () => reject(new Error(t('Gagal mengunggah file'))));
+      xhr.addEventListener('abort', () => reject(new Error(t('Upload dibatalkan'))));
+      xhr.send(form);
+    });
+  }
+
   async function uploadFiles(files: FileList | null) {
     if (!files?.length) return;
     setUploadBusy(true);
+    setUploadProgress(0);
     try {
-      const form = new FormData();
-      for (const file of Array.from(files)) form.append('files', file);
-      const response = await fetch('/api/admin/uploads', {
-        method: 'POST',
-        credentials: 'include',
-        body: form,
-      });
-      const payload = (await response.json().catch(() => null)) as
-        | { uploaded?: unknown[]; message?: string }
-        | null;
-      if (!response.ok) {
-        throw new Error(payload?.message ?? t('Gagal mengunggah file'));
-      }
+      const payload = await sendUpload(Array.from(files));
       await queryClient.invalidateQueries({ queryKey: ['admin-uploads'] });
       await queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
-      toast(t('{count} file diunggah', { count: payload?.uploaded?.length ?? 0 }), 'success');
+      toast(t('{count} file diunggah', { count: payload.uploaded?.length ?? 0 }), 'success');
     } catch (error) {
       toast(error instanceof Error ? error.message : t('Gagal mengunggah file'), 'error');
     } finally {
       setUploadBusy(false);
+      setUploadProgress(null);
       if (uploadInputRef.current) uploadInputRef.current.value = '';
     }
   }
@@ -630,7 +652,30 @@ export function SettingsPage() {
                   disabled={uploadBusy}
                 />
               </label>
-              {uploadBusy && <p className="muted">{t('Mengunggah…')}</p>}
+              {uploadBusy && (
+                <div className="upload-progress">
+                  <div
+                    className="upload-progress__track"
+                    role="progressbar"
+                    aria-label={t('Progres upload')}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={uploadProgress ?? 0}
+                  >
+                    <div
+                      className="upload-progress__fill"
+                      style={{ width: `${uploadProgress ?? 0}%` }}
+                    />
+                  </div>
+                  <span className="upload-progress__label">
+                    {uploadProgress === null || uploadProgress === 0
+                      ? t('Mengunggah…')
+                      : uploadProgress >= 100
+                        ? t('Memproses file…')
+                        : t('Mengunggah… {percent}%', { percent: uploadProgress })}
+                  </span>
+                </div>
+              )}
               <div className="upload-summary">
                 <span>{t('{count} file upload', { count: uploads.data?.items.length ?? 0 })}</span>
                 <button

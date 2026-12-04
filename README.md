@@ -42,7 +42,7 @@ So I built Nada around a few rules:
 | Insights | Listening stats, Nada Wrapped, Daily Mix, and smart shuffle |
 | Social | Public profiles, share links, collaborative playlists, public/private Liked Songs |
 | Jam | Group session where guests add songs and control the host playback |
-| Admin tools | Upload/manage music files with automatic rename and tagging, plus duplicate detection with safe deletion |
+| Admin tools | Upload/manage music files with automatic rename and tagging, plus duplicate detection with safe deletion and upload progress bars |
 | Interop | OpenSubsonic API with per-user API keys for third-party clients |
 | Library | Ratings, advanced filters, playlist folders, and offline downloads |
 | TV Mode | Large-screen playback UI with lyrics and remote-control support |
