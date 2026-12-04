@@ -12,6 +12,7 @@ import { createAuthRouter } from './auth/routes';
 import { createAdminRouter } from './routes/admin';
 import { createCoversRouter } from './routes/covers';
 import { createDevicesRouter } from './routes/devices';
+import { createDuplicatesRouter } from './routes/duplicates';
 import { createJamRouter } from './routes/jam';
 import { createFavoritesRouter } from './routes/favorites';
 import { createLibraryRouter } from './routes/library';
@@ -142,6 +143,7 @@ export function createApp(deps: AppDependencies): Express {
   api.use(createJamRouter(jam));
   api.use('/admin', requireAdmin, createAdminRouter(db, config, scanner, enricher));
   api.use('/admin', requireAdmin, createUploadsRouter(db, config, scanner));
+  api.use('/admin', requireAdmin, createDuplicatesRouter(db));
   api.use((_req, res) => {
     res.status(404).json({ error: 'not_found', message: 'Endpoint tidak ditemukan' });
   });

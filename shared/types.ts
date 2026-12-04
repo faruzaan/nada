@@ -269,3 +269,25 @@ export interface HealthResponse {
   artists: number;
   scan: ScanStatus;
 }
+
+export interface DuplicateTrack {
+  id: number;
+  title: string;
+  artistName: string;
+  albumTitle: string;
+  year: number | null;
+  filePath: string;
+  fileSize: number;
+  bitrate: number | null;
+  durationMs: number;
+  addedAt: string;
+}
+
+export interface DuplicateGroup {
+  title: string;
+  artist: string;
+  count: number;
+  wastedBytes: number;
+  recommendedId: number;
+  tracks: DuplicateTrack[];
+}

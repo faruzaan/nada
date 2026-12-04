@@ -153,6 +153,14 @@ const EN: Record<string, string> = {
   'Gagal memberi rating': 'Failed to rate track',
   'Subsonic API': 'Subsonic API',
   'Upload musik': 'Upload music',
+  'Duplicate tracks': 'Duplicate tracks',
+  'Temukan lagu yang sama di beberapa album atau folder.':
+    'Find the same song across multiple albums or folders.',
+  '{groups} grup · {tracks} track · {size} bisa dihemat':
+    '{groups} groups · {tracks} tracks · {size} can be saved',
+  Refresh: 'Refresh',
+  Keep: 'Keep',
+  'Tidak ada duplikat ditemukan.': 'No duplicates found.',
   'Hanya admin yang bisa mengunggah dan menghapus file.':
     'Only admins can upload and delete files.',
   'Unggah file audio': 'Upload audio files',

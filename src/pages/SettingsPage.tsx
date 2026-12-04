@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Activity,
   Database,
+  Files,
   HardDrive,
   KeyRound,
   Languages,
@@ -18,7 +19,7 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
-import type { AdminStats, User, Visibility } from '../../shared/types';
+import type { AdminStats, DuplicateGroup, User, Visibility } from '../../shared/types';
 import { APP_VERSION } from '../../shared/version';
 import { api } from '../api';
 import { useAuth } from '../auth';
@@ -103,6 +104,17 @@ export function SettingsPage() {
     queryFn: () => api.get<{ items: UploadItem[] }>('/api/admin/uploads'),
     enabled: Boolean(isAdmin && online),
     refetchInterval: isAdmin ? 3000 : false,
+  });
+  const duplicates = useQuery({
+    queryKey: ['admin-duplicates'],
+    queryFn: () =>
+      api.get<{
+        groups: DuplicateGroup[];
+        totalGroups: number;
+        totalTracks: number;
+        totalWastedBytes: number;
+      }>('/api/admin/duplicates'),
+    enabled: Boolean(isAdmin && online),
   });
 
   async function submitPassword(event: React.FormEvent) {
@@ -622,6 +634,87 @@ export function SettingsPage() {
                 <p className="muted">{t('Belum ada file upload.')}</p>
               )}
             </div>
+          </section>
+
+          <section className="settings-section">
+            <div className="settings-section__head">
+              <div className="settings-icon">
+                <Files size={20} />
+              </div>
+              <div>
+                <h2>{t('Duplicate tracks')}</h2>
+                <p className="muted">
+                  {t('Temukan lagu yang sama di beberapa album atau folder.')}
+                </p>
+              </div>
+            </div>
+            {duplicates.data ? (
+              <>
+                <div className="duplicate-summary">
+                  <span>
+                    {t('{groups} grup · {tracks} track · {size} bisa dihemat', {
+                      groups: duplicates.data.totalGroups,
+                      tracks: duplicates.data.totalTracks,
+                      size: formatBytes(duplicates.data.totalWastedBytes),
+                    })}
+                  </span>
+                  <button
+                    type="button"
+                    className="button button--ghost button--small"
+                    onClick={() => void duplicates.refetch()}
+                  >
+                    {t('Refresh')}
+                  </button>
+                </div>
+                {duplicates.data.groups.length ? (
+                  <div className="duplicate-list">
+                    {duplicates.data.groups.map((group) => (
+                      <div
+                        key={`${group.artist}-${group.title}`}
+                        className="duplicate-group"
+                      >
+                        <div className="duplicate-group__head">
+                          <strong>{group.title}</strong>
+                          <span>
+                            {group.artist} · {group.count} file ·{' '}
+                            {formatBytes(group.wastedBytes)}
+                          </span>
+                        </div>
+                        {group.tracks.map((track) => (
+                          <div
+                            key={track.id}
+                            className={`duplicate-track ${
+                              track.id === group.recommendedId ? 'is-recommended' : ''
+                            }`}
+                          >
+                            <div className="duplicate-track__meta">
+                              <strong>
+                                {track.albumTitle}
+                                {track.year ? ` (${track.year})` : ''}
+                              </strong>
+                              <small>
+                                {track.filePath} ·{' '}
+                                {track.bitrate
+                                  ? `${Math.round(track.bitrate / 1000)} kbps · `
+                                  : ''}
+                                {formatBytes(track.fileSize)}
+                              </small>
+                            </div>
+                            {track.id === group.recommendedId && (
+                              <span className="duplicate-badge">{t('Keep')}</span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="muted">{t('Tidak ada duplikat ditemukan.')}</p>
+                )}
+              </>
+            ) : duplicates.isLoading ? (
+              <p className="muted">{t('Memuat…')}</p>
+            ) : null}
           </section>
 
           <section className="settings-section">
