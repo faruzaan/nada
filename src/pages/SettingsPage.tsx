@@ -25,6 +25,7 @@ import { EmptyState } from '../components/EmptyState';
 import { Modal } from '../components/Modal';
 import { formatBytes } from '../../shared/format';
 import { useOnline } from '../lib/useOnline';
+import { readTheme, saveTheme, type Theme } from '../theme';
 import { toast } from '../ui/toast';
 
 interface AdminUser {
@@ -55,6 +56,7 @@ export function SettingsPage() {
   const queryClient = useQueryClient();
   const [privacyBusy, setPrivacyBusy] = useState(false);
   const [subsonicBusy, setSubsonicBusy] = useState(false);
+  const [theme, setTheme] = useState<Theme>(() => readTheme());
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -278,6 +280,35 @@ export function SettingsPage() {
             <select value={locale} onChange={(event) => setLocale(event.target.value as Locale)}>
               <option value="id">Bahasa Indonesia</option>
               <option value="en">English</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section className="settings-section">
+        <div className="settings-section__head">
+          <div className="settings-icon">
+            <Sparkles size={20} />
+          </div>
+          <div>
+            <h2>{t('Tema')}</h2>
+            <p className="muted">{t('Pilih tema tampilan Nada.')}</p>
+          </div>
+        </div>
+        <div className="settings-form">
+          <label>
+            {t('Tema tampilan')}
+            <select
+              value={theme}
+              onChange={(event) => {
+                const next = event.target.value as Theme;
+                setTheme(next);
+                saveTheme(next);
+              }}
+            >
+              <option value="dark">{t('Gelap')}</option>
+              <option value="light">{t('Terang')}</option>
+              <option value="system">{t('Ikuti sistem')}</option>
             </select>
           </label>
         </div>

@@ -135,6 +135,12 @@ const EN: Record<string, string> = {
   'Gagal memberi rating': 'Failed to rate track',
   'Subsonic API': 'Subsonic API',
   'TV Mode': 'TV Mode',
+  Tema: 'Theme',
+  'Tema tampilan': 'Display theme',
+  'Pilih tema tampilan Nada.': "Choose Nada's display theme.",
+  Gelap: 'Dark',
+  Terang: 'Light',
+  'Ikuti sistem': 'Follow system',
   'Pilih lagu dari perangkat lain untuk mulai.':
     'Choose a song from another device to start.',
   'Spasi: putar/jeda': 'Space: play/pause',

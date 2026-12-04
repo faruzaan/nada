@@ -11,6 +11,9 @@ import App from './App';
 import { AuthProvider } from './auth';
 import { I18nProvider } from './i18n';
 import { queryClient } from './query';
+import { applyTheme, readTheme } from './theme';
+
+applyTheme(readTheme());
 
 registerSW({
   immediate: true,
