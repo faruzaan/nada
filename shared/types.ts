@@ -56,6 +56,8 @@ export interface PlaylistSummary {
   ownerName: string | null;
   isShared: boolean;
   visibility: Visibility;
+  role?: 'owner' | 'editor' | 'viewer' | null;
+  memberCount?: number;
   isAuto: boolean;
   trackCount: number;
   durationMs: number;
@@ -67,6 +69,13 @@ export interface PlaylistSummary {
 
 export interface PlaylistDetail extends PlaylistSummary {
   tracks: PlaylistTrack[];
+}
+
+export interface PlaylistMember {
+  userId: number;
+  username: string;
+  role: 'owner' | 'editor' | 'viewer';
+  createdAt: string | null;
 }
 
 export interface ArtistSummary {

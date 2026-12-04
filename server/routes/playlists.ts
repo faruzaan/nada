@@ -28,10 +28,28 @@ const orderSchema = z.object({
   itemIds: z.array(z.number().int().positive()).max(5000),
 });
 
-function playlistRow(db: Db, playlistId: number): { owner_id: number | null } | undefined {
-  return db.prepare('SELECT owner_id FROM playlists WHERE id = ?').get(playlistId) as
-    | { owner_id: number | null }
-    | undefined;
+const memberAddSchema = z.object({
+  username: z.string().trim().min(1).max(80),
+  role: z.enum(['viewer', 'editor']).default('editor'),
+});
+
+const memberRoleSchema = z.object({
+  role: z.enum(['viewer', 'editor']),
+});
+
+interface PlaylistAccessRow {
+  owner_id: number | null;
+  member_role: string | null;
+}
+
+function playlistAccess(db: Db, userId: number, playlistId: number): PlaylistAccessRow | undefined {
+  return db
+    .prepare(
+      `SELECT p.owner_id,
+         (SELECT pm.role FROM playlist_members pm WHERE pm.playlist_id = p.id AND pm.user_id = ?) AS member_role
+       FROM playlists p WHERE p.id = ?`,
+    )
+    .get(userId, playlistId) as PlaylistAccessRow | undefined;
 }
 
 function assertCanEdit(
@@ -39,11 +57,51 @@ function assertCanEdit(
   user: { id: number; role: string },
   playlistId: number,
 ): void {
-  const row = playlistRow(db, playlistId);
+  const row = playlistAccess(db, user.id, playlistId);
+  if (!row) notFound('Playlist tidak ditemukan');
+  const allowed =
+    user.role === 'admin' || row.owner_id === user.id || row.member_role === 'editor';
+  if (!allowed) forbidden('Kamu tidak bisa mengubah playlist ini');
+}
+
+function assertCanView(db: Db, user: { id: number; role: string }, playlistId: number): PlaylistAccessRow {
+  const row = playlistAccess(db, user.id, playlistId);
+  if (!row) notFound('Playlist tidak ditemukan');
+  const allowed = user.role === 'admin' || row.owner_id === user.id || row.member_role !== null;
+  if (!allowed) forbidden('Playlist ini privat');
+  return row;
+}
+
+function assertOwner(db: Db, user: { id: number; role: string }, playlistId: number): PlaylistAccessRow {
+  const row = playlistAccess(db, user.id, playlistId);
   if (!row) notFound('Playlist tidak ditemukan');
   if (user.role !== 'admin' && row.owner_id !== user.id) {
-    forbidden('Kamu tidak bisa mengubah playlist ini');
+    forbidden('Hanya owner playlist yang bisa mengelola kolaborator');
   }
+  return row;
+}
+
+function memberItems(db: Db, playlistId: number, ownerId: number | null) {
+  const owner = ownerId
+    ? (db.prepare('SELECT id, username FROM users WHERE id = ?').get(ownerId) as
+        | { id: number; username: string }
+        | undefined)
+    : undefined;
+  const rows = db
+    .prepare(
+      `SELECT pm.user_id AS userId, u.username, pm.role, pm.created_at AS createdAt
+       FROM playlist_members pm
+       JOIN users u ON u.id = pm.user_id
+       WHERE pm.playlist_id = ?
+       ORDER BY u.username COLLATE NOCASE`,
+    )
+    .all(playlistId) as { userId: number; username: string; role: string; createdAt: string }[];
+  return [
+    ...(owner
+      ? [{ userId: owner.id, username: owner.username, role: 'owner', createdAt: null }]
+      : []),
+    ...rows,
+  ];
 }
 
 function bump(db: Db, playlistId: number): void {
@@ -90,6 +148,68 @@ export function createPlaylistsRouter(db: Db): Router {
       const playlist = getPlaylist(db, req.user!.id, parseId(req.params.id, 'playlist id'));
       if (!playlist) notFound('Playlist tidak ditemukan');
       res.json(playlist);
+    }),
+  );
+
+  router.get(
+    '/playlists/:id/members',
+    asyncHandler(async (req, res) => {
+      const playlistId = parseId(req.params.id, 'playlist id');
+      const access = assertCanView(db, req.user!, playlistId);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ items: memberItems(db, playlistId, access.owner_id) });
+    }),
+  );
+
+  router.post(
+    '/playlists/:id/members',
+    asyncHandler(async (req, res) => {
+      const playlistId = parseId(req.params.id, 'playlist id');
+      const access = assertOwner(db, req.user!, playlistId);
+      const body = memberAddSchema.parse(req.body);
+      const target = db
+        .prepare('SELECT id, username FROM users WHERE username = ?')
+        .get(body.username) as { id: number; username: string } | undefined;
+      if (!target) notFound('User tidak ditemukan');
+      if (target.id === access.owner_id) badRequest('Owner sudah punya akses penuh');
+      db.prepare(
+        `INSERT INTO playlist_members (playlist_id, user_id, role, created_at)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(playlist_id, user_id) DO UPDATE SET role = excluded.role`,
+      ).run(playlistId, target.id, body.role, nowIso());
+      bump(db, playlistId);
+      res.status(201).json({ items: memberItems(db, playlistId, access.owner_id) });
+    }),
+  );
+
+  router.patch(
+    '/playlists/:id/members/:userId',
+    asyncHandler(async (req, res) => {
+      const playlistId = parseId(req.params.id, 'playlist id');
+      const targetId = parseId(req.params.userId, 'user id');
+      const access = assertOwner(db, req.user!, playlistId);
+      const body = memberRoleSchema.parse(req.body);
+      const result = db
+        .prepare('UPDATE playlist_members SET role = ? WHERE playlist_id = ? AND user_id = ?')
+        .run(body.role, playlistId, targetId);
+      if (result.changes === 0) notFound('Kolaborator tidak ditemukan');
+      bump(db, playlistId);
+      res.json({ items: memberItems(db, playlistId, access.owner_id) });
+    }),
+  );
+
+  router.delete(
+    '/playlists/:id/members/:userId',
+    asyncHandler(async (req, res) => {
+      const playlistId = parseId(req.params.id, 'playlist id');
+      const targetId = parseId(req.params.userId, 'user id');
+      const access = assertOwner(db, req.user!, playlistId);
+      const result = db
+        .prepare('DELETE FROM playlist_members WHERE playlist_id = ? AND user_id = ?')
+        .run(playlistId, targetId);
+      if (result.changes === 0) notFound('Kolaborator tidak ditemukan');
+      bump(db, playlistId);
+      res.json({ items: memberItems(db, playlistId, access.owner_id) });
     }),
   );
 

@@ -38,7 +38,7 @@ export function Sidebar() {
     queryFn: () => api.get<{ items: PlaylistSummary[] }>('/api/playlists'),
   });
   const ownPlaylists = playlists.data?.items.filter(
-    (playlist) => playlist.ownerId === user?.id,
+    (playlist) => playlist.role === 'owner' || playlist.role === 'editor' || playlist.role === 'viewer',
   ) ?? [];
 
   async function createPlaylist(event: React.FormEvent) {

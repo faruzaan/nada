@@ -468,23 +468,27 @@ export function listPlaylists(
   const limit = options.limit ?? 100;
   const offset = options.offset ?? 0;
   let where: string;
-  let params: unknown[];
+  let whereParams: unknown[];
   if (options.ownerId !== undefined) {
     where = options.publicOnly
       ? 'p.owner_id = ? AND p.is_shared = 1'
       : 'p.owner_id = ?';
-    params = [options.ownerId, limit, offset];
+    whereParams = [options.ownerId];
   } else if (options.publicOnly) {
     where = 'p.is_shared = 1';
-    params = [limit, offset];
+    whereParams = [];
   } else {
-    where = '(p.is_shared = 1 OR p.owner_id = ?)';
-    params = [userId, limit, offset];
+    where =
+      '(p.is_shared = 1 OR p.owner_id = ? OR EXISTS (SELECT 1 FROM playlist_members pm2 WHERE pm2.playlist_id = p.id AND pm2.user_id = ?))';
+    whereParams = [userId, userId];
   }
+  const params = [userId, ...whereParams, limit, offset];
   const rows = db
     .prepare(
       `SELECT p.id, p.name, p.description, p.owner_id AS ownerId, u.username AS ownerName,
          p.is_shared AS isShared, p.is_auto AS isAuto,
+         (SELECT pm.role FROM playlist_members pm WHERE pm.playlist_id = p.id AND pm.user_id = ?) AS memberRole,
+         (SELECT COUNT(*) FROM playlist_members pmc WHERE pmc.playlist_id = p.id) AS memberCount,
          COUNT(pi.id) AS trackCount,
          COALESCE(SUM(t.duration_ms), 0) AS durationMs,
          p.updated_at AS updatedAt,
@@ -510,22 +514,33 @@ export function listPlaylists(
        LIMIT ? OFFSET ?`,
     )
     .all(...params) as Row[];
-  return rows.map((row) => ({
-    id: num(row.id),
-    name: str(row.name),
-    description: str(row.description),
-    ownerId: nullableNum(row.ownerId),
-    ownerName: nullableStr(row.ownerName),
-    isShared: bool(row.isShared),
-    visibility: bool(row.isShared) ? 'public' : 'private',
-    isAuto: bool(row.isAuto),
-    trackCount: num(row.trackCount),
-    durationMs: num(row.durationMs),
-    updatedAt: str(row.updatedAt),
-    coverAlbumId: nullableNum(row.coverAlbumId),
-    coverVersion: num(row.coverVersion),
-    color: nullableStr(row.color),
-  }));
+  return rows.map((row) => {
+    const ownerId = nullableNum(row.ownerId);
+    const memberRole = nullableStr(row.memberRole);
+    return {
+      id: num(row.id),
+      name: str(row.name),
+      description: str(row.description),
+      ownerId,
+      ownerName: nullableStr(row.ownerName),
+      isShared: bool(row.isShared),
+      visibility: bool(row.isShared) ? 'public' : 'private',
+      role:
+        ownerId === userId
+          ? 'owner'
+          : memberRole === 'editor' || memberRole === 'viewer'
+            ? memberRole
+            : null,
+      memberCount: num(row.memberCount),
+      isAuto: bool(row.isAuto),
+      trackCount: num(row.trackCount),
+      durationMs: num(row.durationMs),
+      updatedAt: str(row.updatedAt),
+      coverAlbumId: nullableNum(row.coverAlbumId),
+      coverVersion: num(row.coverVersion),
+      color: nullableStr(row.color),
+    };
+  });
 }
 
 export function getPlaylist(db: Db, userId: number, playlistId: number): PlaylistDetail | null {
@@ -533,6 +548,8 @@ export function getPlaylist(db: Db, userId: number, playlistId: number): Playlis
     .prepare(
       `SELECT p.id, p.name, p.description, p.owner_id AS ownerId, u.username AS ownerName,
          p.is_shared AS isShared, p.is_auto AS isAuto,
+         (SELECT pm.role FROM playlist_members pm WHERE pm.playlist_id = p.id AND pm.user_id = ?) AS memberRole,
+         (SELECT COUNT(*) FROM playlist_members pmc WHERE pmc.playlist_id = p.id) AS memberCount,
          COUNT(pi.id) AS trackCount,
          COALESCE(SUM(t.duration_ms), 0) AS durationMs,
          p.updated_at AS updatedAt,
@@ -552,10 +569,14 @@ export function getPlaylist(db: Db, userId: number, playlistId: number): Playlis
        LEFT JOIN users u ON u.id = p.owner_id
        LEFT JOIN playlist_items pi ON pi.playlist_id = p.id
        LEFT JOIN tracks t ON t.id = pi.track_id
-       WHERE p.id = ? AND (p.is_shared = 1 OR p.owner_id = ?)
+       WHERE p.id = ? AND (
+         p.is_shared = 1 OR p.owner_id = ? OR EXISTS (
+           SELECT 1 FROM playlist_members pm2 WHERE pm2.playlist_id = p.id AND pm2.user_id = ?
+         )
+       )
        GROUP BY p.id`,
     )
-    .get(playlistId, userId) as Row | undefined;
+    .get(userId, playlistId, userId, userId) as Row | undefined;
   if (!row) return null;
 
   const tracks = db
@@ -576,6 +597,13 @@ export function getPlaylist(db: Db, userId: number, playlistId: number): Playlis
     ownerName: nullableStr(row.ownerName),
     isShared: bool(row.isShared),
     visibility: bool(row.isShared) ? 'public' : 'private',
+    role:
+      nullableNum(row.ownerId) === userId
+        ? 'owner'
+        : nullableStr(row.memberRole) === 'editor' || nullableStr(row.memberRole) === 'viewer'
+          ? (nullableStr(row.memberRole) as 'editor' | 'viewer')
+          : null,
+    memberCount: num(row.memberCount),
     isAuto: bool(row.isAuto),
     trackCount: num(row.trackCount),
     durationMs: num(row.durationMs),
@@ -631,7 +659,7 @@ export function getHome(db: Db, userId: number): HomeData {
     recentlyAdded,
     mostPlayed: mostPlayedRows.map(mapTrack),
     playlists: listPlaylists(db, userId, { limit: 8 }).filter(
-      (playlist) => playlist.ownerId === userId,
+      (playlist) => playlist.role !== null && playlist.role !== undefined,
     ),
     discover: discoverRows.map(mapAlbum),
     likedCount: liked.count,

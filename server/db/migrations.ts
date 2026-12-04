@@ -195,6 +195,19 @@ ALTER TABLE users ADD COLUMN liked_visibility TEXT NOT NULL DEFAULT 'private';
 
 migrations.push(schemaV3);
 
+const schemaV4 = `
+CREATE TABLE IF NOT EXISTS playlist_members (
+  playlist_id INTEGER NOT NULL REFERENCES playlists(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL DEFAULT 'editor' CHECK (role IN ('viewer', 'editor')),
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (playlist_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_playlist_members_user ON playlist_members(user_id);
+`;
+
+migrations.push(schemaV4);
+
 export function migrate(db: Database.Database): void {
   const current = Number(db.pragma('user_version', { simple: true }) ?? 0);
   for (let index = current; index < migrations.length; index += 1) {

@@ -41,7 +41,15 @@ export function PlaylistCard({ playlist }: { playlist: PlaylistSummary }) {
         </Link>
         <div className="playlist-card__badge">
           <ListMusic size={14} />
-          <span>{playlist.isAuto ? 'Auto' : playlist.visibility === 'public' ? t('Public') : t('Private')}</span>
+          <span>
+            {playlist.isAuto
+              ? 'Auto'
+              : playlist.memberCount && playlist.memberCount > 0
+                ? t('Collab')
+                : playlist.visibility === 'public'
+                  ? t('Public')
+                  : t('Private')}
+          </span>
         </div>
         <PlayButton
           playing={false}

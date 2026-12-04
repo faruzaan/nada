@@ -23,7 +23,9 @@ export function AddToPlaylistModal() {
     enabled: Boolean(track),
   });
   const ownPlaylists =
-    playlists.data?.items.filter((playlist) => playlist.ownerId === user?.id) ?? [];
+    playlists.data?.items.filter(
+      (playlist) => playlist.role === 'owner' || playlist.role === 'editor',
+    ) ?? [];
 
   async function addTo(playlist: PlaylistSummary) {
     if (!track) return;

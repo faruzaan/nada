@@ -29,9 +29,18 @@ import {
   Search,
   Shuffle,
   Trash2,
+  UserPlus,
+  Users,
   X,
 } from 'lucide-react';
-import type { PlaylistDetail, PlaylistTrack, SearchResults, Track, Visibility } from '../../shared/types';
+import type {
+  PlaylistDetail,
+  PlaylistMember,
+  PlaylistTrack,
+  SearchResults,
+  Track,
+  Visibility,
+} from '../../shared/types';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { Cover } from '../components/Cover';
@@ -218,6 +227,10 @@ export function PlaylistPage() {
   const [description, setDescription] = useState('');
   const [visibility, setVisibility] = useState<Visibility>('private');
   const [busy, setBusy] = useState(false);
+  const [membersOpen, setMembersOpen] = useState(false);
+  const [memberName, setMemberName] = useState('');
+  const [memberRole, setMemberRole] = useState<'editor' | 'viewer'>('editor');
+  const [memberBusy, setMemberBusy] = useState(false);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -240,8 +253,20 @@ export function PlaylistPage() {
     playlist &&
       user &&
       online &&
-      (user.role === 'admin' || (playlist.ownerId !== null && playlist.ownerId === user.id)),
+      (user.role === 'admin' || playlist.role === 'owner' || playlist.role === 'editor'),
   );
+  const canManageMembers = Boolean(
+    playlist &&
+      user &&
+      online &&
+      (user.role === 'admin' || playlist.role === 'owner' || playlist.ownerId === user.id),
+  );
+  const members = useQuery({
+    queryKey: ['playlist-members', playlistId],
+    queryFn: () =>
+      api.get<{ items: PlaylistMember[] }>(`/api/playlists/${playlistId}/members`),
+    enabled: online && Number.isInteger(playlistId) && canManageMembers,
+  });
   const existingIds = useMemo(
     () => new Set((playlist?.tracks ?? []).map((track) => track.id)),
     [playlist?.tracks],
@@ -311,6 +336,51 @@ export function PlaylistPage() {
       toast(error instanceof Error ? error.message : t('Gagal menyimpan playlist'), 'error');
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function addMember(event: React.FormEvent) {
+    event.preventDefault();
+    if (!memberName.trim()) return;
+    setMemberBusy(true);
+    try {
+      await api.post(`/api/playlists/${playlistId}/members`, {
+        username: memberName.trim(),
+        role: memberRole,
+      });
+      setMemberName('');
+      setMemberRole('editor');
+      await queryClient.invalidateQueries({ queryKey: ['playlist-members', playlistId] });
+      await queryClient.invalidateQueries({ queryKey: ['playlist', playlistId] });
+      await queryClient.invalidateQueries({ queryKey: ['playlists'] });
+      toast(t('Kolaborator ditambahkan'), 'success');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : t('Gagal menambah kolaborator'), 'error');
+    } finally {
+      setMemberBusy(false);
+    }
+  }
+
+  async function updateMemberRole(targetId: number, role: 'editor' | 'viewer') {
+    try {
+      await api.patch(`/api/playlists/${playlistId}/members/${targetId}`, { role });
+      await queryClient.invalidateQueries({ queryKey: ['playlist-members', playlistId] });
+      await queryClient.invalidateQueries({ queryKey: ['playlist', playlistId] });
+    } catch (error) {
+      toast(error instanceof Error ? error.message : t('Gagal mengubah role'), 'error');
+    }
+  }
+
+  async function removeMember(target: PlaylistMember) {
+    if (!window.confirm(t('Hapus {name} dari kolaborator?', { name: target.username }))) return;
+    try {
+      await api.delete(`/api/playlists/${playlistId}/members/${target.userId}`);
+      await queryClient.invalidateQueries({ queryKey: ['playlist-members', playlistId] });
+      await queryClient.invalidateQueries({ queryKey: ['playlist', playlistId] });
+      await queryClient.invalidateQueries({ queryKey: ['playlists'] });
+      toast(t('Kolaborator dihapus'), 'success');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : t('Gagal menghapus kolaborator'), 'error');
     }
   }
 
@@ -420,6 +490,11 @@ export function PlaylistPage() {
             )}
             <span>{t('{count} lagu', { count: playlist.trackCount })}</span>
             <span>{formatLongDuration(playlist.durationMs)}</span>
+            {playlist.role === 'editor' && <span>{t('Editor')}</span>}
+            {playlist.role === 'viewer' && <span>{t('Viewer')}</span>}
+            {playlist.memberCount ? (
+              <span>{t('{count} kolaborator', { count: playlist.memberCount })}</span>
+            ) : null}
             {!online && <span className="offline-pill">{t('Offline')}</span>}
           </div>
           <div className="playlist-hero__actions">
@@ -437,6 +512,15 @@ export function PlaylistPage() {
             <DownloadButton type="playlist" id={playlistId} />
             {playlist.visibility === 'public' && (
               <ShareButton path={`/playlist/${playlist.id}`} />
+            )}
+            {canManageMembers && (
+              <button
+                type="button"
+                className="button button--soft"
+                onClick={() => setMembersOpen(true)}
+              >
+                <Users size={16} /> {t('Kolaborator')}
+              </button>
             )}
             {canEdit && (
               <>
@@ -552,6 +636,85 @@ export function PlaylistPage() {
             </button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        open={membersOpen}
+        onClose={() => setMembersOpen(false)}
+        title={t('Kolaborator')}
+      >
+        <div className="stack collab">
+          <p className="muted">
+            {t('Undang user lain untuk melihat atau mengedit playlist ini.')}
+          </p>
+          <form className="collab__add" onSubmit={addMember}>
+            <input
+              value={memberName}
+              onChange={(event) => setMemberName(event.target.value)}
+              placeholder={t('Username')}
+              autoComplete="off"
+            />
+            <select
+              value={memberRole}
+              onChange={(event) => setMemberRole(event.target.value as 'editor' | 'viewer')}
+            >
+              <option value="editor">{t('Editor')}</option>
+              <option value="viewer">{t('Viewer')}</option>
+            </select>
+            <button
+              type="submit"
+              className="button button--primary"
+              disabled={memberBusy || !memberName.trim()}
+            >
+              <UserPlus size={15} /> {t('Tambah')}
+            </button>
+          </form>
+          {members.isLoading ? (
+            <p className="muted">{t('Memuat…')}</p>
+          ) : (
+            <div className="collab__list">
+              {(members.data?.items ?? []).map((member) => (
+                <div key={member.userId} className="collab__row">
+                  <span className="avatar">{member.username.slice(0, 1).toUpperCase()}</span>
+                  <span className="collab__identity">
+                    <strong>{member.username}</strong>
+                    <small>
+                      {member.role === 'owner'
+                        ? t('Owner')
+                        : member.role === 'editor'
+                          ? t('Editor')
+                          : t('Viewer')}
+                    </small>
+                  </span>
+                  {member.role !== 'owner' && (
+                    <span className="collab__actions">
+                      <select
+                        value={member.role}
+                        onChange={(event) =>
+                          void updateMemberRole(
+                            member.userId,
+                            event.target.value as 'editor' | 'viewer',
+                          )
+                        }
+                      >
+                        <option value="editor">{t('Editor')}</option>
+                        <option value="viewer">{t('Viewer')}</option>
+                      </select>
+                      <button
+                        type="button"
+                        className="icon-button icon-button--small"
+                        onClick={() => void removeMember(member)}
+                        aria-label={t('Hapus {name}', { name: member.username })}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </Modal>
 
       <AddTracksModal
