@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Mic2 } from 'lucide-react';
 import type { LyricsResponse, Track } from '../../shared/types';
@@ -15,6 +15,7 @@ export function LyricsPanel({ track }: { track: Track | null }) {
   const currentTime = usePlayer((state) => state.currentTime);
   const seek = usePlayer((state) => state.seek);
   const activeRef = useRef<HTMLButtonElement | null>(null);
+  const [offsetMs, setOffsetMs] = useState(0);
 
   const query = useQuery({
     queryKey: ['lyrics', track?.id],
@@ -23,12 +24,31 @@ export function LyricsPanel({ track }: { track: Track | null }) {
     retry: false,
   });
 
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(`nada.lyricsOffset.${track?.id ?? 0}`);
+      setOffsetMs(raw ? Number(raw) || 0 : 0);
+    } catch {
+      setOffsetMs(0);
+    }
+  }, [track?.id]);
+
+  useEffect(() => {
+    if (!track?.id) return;
+    try {
+      localStorage.setItem(`nada.lyricsOffset.${track.id}`, String(offsetMs));
+    } catch {
+      // ignore storage errors
+    }
+  }, [offsetMs, track?.id]);
+
+  const adjustedTime = currentTime + offsetMs;
   const activeIndex =
     query.data?.synced && query.data.lines.length > 0
       ? query.data.lines.findIndex(
           (line, index) =>
-            currentTime >= line.timeMs &&
-            currentTime < (query.data!.lines[index + 1]?.timeMs ?? Number.MAX_SAFE_INTEGER),
+            adjustedTime >= line.timeMs &&
+            adjustedTime < (query.data!.lines[index + 1]?.timeMs ?? Number.MAX_SAFE_INTEGER),
         )
       : -1;
 
@@ -96,13 +116,28 @@ export function LyricsPanel({ track }: { track: Track | null }) {
 
   return (
     <div className="lyrics">
+      <div className="lyrics__offset">
+        <span>{t('Offset lirik')}</span>
+        <button type="button" onClick={() => setOffsetMs((value) => value - 500)}>
+          −0.5s
+        </button>
+        <span className="lyrics__offset-value">
+          {offsetMs > 0 ? `+${(offsetMs / 1000).toFixed(1)}s` : `${(offsetMs / 1000).toFixed(1)}s`}
+        </span>
+        <button type="button" onClick={() => setOffsetMs((value) => value + 500)}>
+          +0.5s
+        </button>
+        <button type="button" onClick={() => setOffsetMs(0)}>
+          {t('Reset')}
+        </button>
+      </div>
       {query.data.lines.map((line, index) => (
         <button
           key={`${line.timeMs}-${index}`}
           ref={index === activeIndex ? activeRef : undefined}
           type="button"
           className={`lyric-line ${index === activeIndex ? 'is-active' : ''}`}
-          onClick={() => seek(line.timeMs)}
+          onClick={() => seek(Math.max(0, line.timeMs - offsetMs))}
         >
           {line.text}
         </button>

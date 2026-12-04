@@ -6582,3 +6582,37 @@ button.filter-chip {
 :root[data-theme='light'] .toast {
   background: rgba(251, 248, 243, 0.98);
 }
+
+.lyrics__offset {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.lyrics__offset button {
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font-size: 9px;
+}
+
+.lyrics__offset button:hover {
+  background: var(--surface-2);
+}
+
+.lyrics__offset-value {
+  min-width: 38px;
+  text-align: center;
+  color: var(--accent-2);
+}

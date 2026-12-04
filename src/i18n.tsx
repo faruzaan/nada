@@ -98,6 +98,8 @@ const EN: Record<string, string> = {
   'Belum ada lagu': 'No song yet',
   'Putar lagu untuk melihat lirik.': 'Play a song to see lyrics.',
   'Lirik tidak tersedia': 'Lyrics unavailable',
+  'Offset lirik': 'Lyrics offset',
+  Reset: 'Reset',
   'Track ini belum punya file .lrc.': 'This track has no .lrc file.',
   'Lirik butuh koneksi': 'Lyrics need a connection',
   'Lirik tidak diunduh untuk mode offline.': 'Lyrics are not downloaded for offline mode.',
