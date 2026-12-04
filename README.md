@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/icons/icon-192.png" width="92" alt="Nada" />
+<img src="public/icons/nada-serif-512.png" width="92" alt="Nada" />
 
 # Nada
 
