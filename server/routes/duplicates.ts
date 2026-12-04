@@ -1,7 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { Router } from 'express';
+import type { AppConfig } from '../config';
 import type { Db } from '../db';
 import type { DuplicateGroup, DuplicateTrack } from '../../shared/types';
-import { asyncHandler } from '../lib/errors';
+import { asyncHandler, badRequest, notFound } from '../lib/errors';
+import { parseId } from '../lib/ids';
+import type { LibraryScanner } from '../scanner/scanner';
 
 interface DuplicateKeyRow {
   titleKey: string;
@@ -23,7 +28,11 @@ interface DuplicateTrackRow {
   addedAt: string;
 }
 
-export function createDuplicatesRouter(db: Db): Router {
+export function createDuplicatesRouter(
+  db: Db,
+  config: AppConfig,
+  scanner: LibraryScanner,
+): Router {
   const router = Router();
 
   router.get(
@@ -80,6 +89,54 @@ export function createDuplicatesRouter(db: Db): Router {
         totalTracks: groups.reduce((sum, group) => sum + group.count, 0),
         totalWastedBytes: groups.reduce((sum, group) => sum + group.wastedBytes, 0),
       });
+    }),
+  );
+
+  router.delete(
+    '/duplicates/tracks/:id',
+    asyncHandler(async (req, res) => {
+      const trackId = parseId(req.params.id, 'track id');
+      const track = db
+        .prepare(
+          `SELECT t.id, t.title, t.artist_name AS artistName, t.file_path AS filePath
+           FROM tracks t
+           WHERE t.id = ?`,
+        )
+        .get(trackId) as
+        | { id: number; title: string; artistName: string; filePath: string }
+        | undefined;
+      if (!track) notFound('Track tidak ditemukan');
+
+      const copies = db
+        .prepare(
+          `SELECT t.id
+           FROM tracks t
+           WHERE LOWER(TRIM(t.title)) = LOWER(TRIM(?))
+             AND LOWER(TRIM(t.artist_name)) = LOWER(TRIM(?))
+           ORDER BY COALESCE(t.bitrate, 0) DESC, t.file_size DESC`,
+        )
+        .all(track.title, track.artistName) as { id: number }[];
+      if (copies.length < 2) badRequest('Track ini bukan duplikat');
+      if (copies[0]!.id === trackId) {
+        badRequest('Pertahankan track rekomendasi; hapus salinan duplikat lainnya');
+      }
+
+      const absolute = path.resolve(config.musicDir, track.filePath);
+      const root = path.resolve(config.musicDir);
+      if (absolute !== root && !absolute.startsWith(`${root}${path.sep}`)) {
+        badRequest('Path file tidak valid');
+      }
+
+      await fs.promises.unlink(absolute).catch((error: NodeJS.ErrnoException) => {
+        if (error.code !== 'ENOENT') throw error;
+      });
+      db.transaction(() => {
+        db.prepare(`DELETE FROM favorites WHERE item_type = 'track' AND item_id = ?`).run(trackId);
+        db.prepare('DELETE FROM tracks WHERE id = ?').run(trackId);
+        db.prepare('DELETE FROM uploads WHERE file_path = ?').run(track.filePath);
+      })();
+      void scanner.scan('duplicate-delete').catch(() => undefined);
+      res.json({ ok: true });
     }),
   );
 

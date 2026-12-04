@@ -163,6 +163,11 @@ const EN: Record<string, string> = {
     '{groups} groups · {tracks} tracks · {size} can be saved',
   Refresh: 'Refresh',
   Keep: 'Keep',
+  'Hapus duplikat {name} dari album {album}? File akan dihapus permanen.':
+    'Delete duplicate {name} from album {album}? The file will be permanently deleted.',
+  'Duplikat dihapus': 'Duplicate deleted',
+  'Gagal menghapus duplikat': 'Failed to delete duplicate',
+  'Menghapus…': 'Deleting…',
   'Tidak ada duplikat ditemukan.': 'No duplicates found.',
   'Hanya admin yang bisa mengunggah dan menghapus file.':
     'Only admins can upload and delete files.',

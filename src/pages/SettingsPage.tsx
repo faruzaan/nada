@@ -22,6 +22,7 @@ import {
 import type {
   AdminStats,
   DuplicateGroup,
+  DuplicateTrack,
   UploadFileItem,
   User,
   Visibility,
@@ -66,6 +67,7 @@ export function SettingsPage() {
   const [privacyBusy, setPrivacyBusy] = useState(false);
   const [subsonicBusy, setSubsonicBusy] = useState(false);
   const [uploadBusy, setUploadBusy] = useState(false);
+  const [duplicateBusyId, setDuplicateBusyId] = useState<number | null>(null);
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const [theme, setTheme] = useState<Theme>(() => readTheme());
   const [currentPassword, setCurrentPassword] = useState('');
@@ -227,6 +229,30 @@ export function SettingsPage() {
       toast(t('File dihapus'), 'success');
     } catch (error) {
       toast(error instanceof Error ? error.message : t('Gagal menghapus file'), 'error');
+    }
+  }
+
+  async function deleteDuplicate(track: DuplicateTrack) {
+    if (
+      !window.confirm(
+        t('Hapus duplikat {name} dari album {album}? File akan dihapus permanen.', {
+          name: track.title,
+          album: track.albumTitle,
+        }),
+      )
+    ) {
+      return;
+    }
+    setDuplicateBusyId(track.id);
+    try {
+      await api.delete(`/api/admin/duplicates/tracks/${track.id}`);
+      await queryClient.invalidateQueries({ queryKey: ['admin-duplicates'] });
+      await queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
+      toast(t('Duplikat dihapus'), 'success');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : t('Gagal menghapus duplikat'), 'error');
+    } finally {
+      setDuplicateBusyId(null);
     }
   }
 
@@ -708,8 +734,18 @@ export function SettingsPage() {
                                 {formatBytes(track.fileSize)}
                               </small>
                             </div>
-                            {track.id === group.recommendedId && (
+                            {track.id === group.recommendedId ? (
                               <span className="duplicate-badge">{t('Keep')}</span>
+                            ) : (
+                              <button
+                                type="button"
+                                className="button button--ghost button--small duplicate-track__delete"
+                                disabled={duplicateBusyId === track.id}
+                                onClick={() => void deleteDuplicate(track)}
+                              >
+                                <Trash2 size={15} />{' '}
+                                {duplicateBusyId === track.id ? t('Menghapus…') : t('Hapus')}
+                              </button>
                             )}
                           </div>
                         ))}

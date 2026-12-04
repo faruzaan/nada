@@ -7080,6 +7080,16 @@ button.filter-chip {
   text-transform: uppercase;
 }
 
+.duplicate-track__delete {
+  flex: 0 0 auto;
+  color: var(--danger);
+}
+
+.duplicate-track__delete:hover:not(:disabled) {
+  color: #fff;
+  background: rgba(232, 121, 138, 0.16);
+}
+
 .upload-summary {
   display: flex;
   align-items: center;

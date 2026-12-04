@@ -143,7 +143,7 @@ export function createApp(deps: AppDependencies): Express {
   api.use(createJamRouter(jam));
   api.use('/admin', requireAdmin, createAdminRouter(db, config, scanner, enricher));
   api.use('/admin', requireAdmin, createUploadsRouter(db, config, scanner));
-  api.use('/admin', requireAdmin, createDuplicatesRouter(db));
+  api.use('/admin', requireAdmin, createDuplicatesRouter(db, config, scanner));
   api.use((_req, res) => {
     res.status(404).json({ error: 'not_found', message: 'Endpoint tidak ditemukan' });
   });

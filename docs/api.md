@@ -101,6 +101,10 @@ Hanya role `admin`.
 | PATCH | `/api/admin/users/:id` | `{role}` |
 | POST | `/api/admin/users/:id/reset-password` | `{password?}` |
 | DELETE | `/api/admin/users/:id` | Hapus user |
+| GET | `/api/admin/uploads` | Daftar file upload |
+| POST | `/api/admin/uploads` | Upload `multipart/form-data` field `files` |
+| DELETE | `/api/admin/uploads/:id` | Hapus file upload |
+| DELETE | `/api/admin/duplicates/tracks/:id` | Hapus salinan duplikat (bukan track rekomendasi) |
 
 ## Health
 
