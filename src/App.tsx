@@ -4,6 +4,7 @@ import { AppShell } from './components/AppShell';
 import { RemoteModal } from './components/RemoteModal';
 import { Toaster } from './components/Toaster';
 import { PlayerController } from './player/PlayerController';
+import { JamProvider } from './jam/JamProvider';
 import { RemoteProvider } from './remote/RemoteProvider';
 import { useI18n } from './i18n';
 import { AlbumPage } from './pages/AlbumPage';
@@ -11,6 +12,7 @@ import { ArtistPage } from './pages/ArtistPage';
 import { CarPage } from './pages/CarPage';
 import { DownloadsPage } from './pages/DownloadsPage';
 import { HomePage } from './pages/HomePage';
+import { JamPage } from './pages/JamPage';
 import { LibraryPage } from './pages/LibraryPage';
 import { LikedPage } from './pages/LikedPage';
 import { LoginPage } from './pages/LoginPage';
@@ -62,6 +64,7 @@ export default function App() {
           <Route path="/liked/:userId" element={<LikedPage />} />
           <Route path="/downloads" element={<DownloadsPage />} />
           <Route path="/stats" element={<StatsPage />} />
+          <Route path="/jam" element={<JamPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
@@ -69,6 +72,7 @@ export default function App() {
       </Routes>
       <PlayerController />
       <RemoteProvider />
+      <JamProvider />
       <RemoteModal />
       <Toaster />
     </>

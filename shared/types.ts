@@ -216,6 +216,41 @@ export interface DailyMix {
   tracks: Track[];
 }
 
+export interface JamPlayerState {
+  track?: Track | null;
+  isPlaying?: boolean;
+  currentTime?: number;
+  duration?: number;
+  volume?: number;
+  muted?: boolean;
+  shuffle?: boolean;
+  repeat?: 'off' | 'all' | 'one';
+  contextLabel?: string | null;
+  queue?: Track[];
+  index?: number;
+}
+
+export interface JamMember {
+  userId: number;
+  username: string;
+  deviceId: string;
+  deviceName: string;
+  role: 'host' | 'guest';
+  lastSeenAt: string;
+}
+
+export interface JamSession {
+  code: string;
+  name: string;
+  hostUserId: number;
+  hostDeviceId: string;
+  hostName: string;
+  state: JamPlayerState | null;
+  members: JamMember[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AuthResponse {
   user: User;
 }

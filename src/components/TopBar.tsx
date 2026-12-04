@@ -8,6 +8,7 @@ import {
   Sparkles,
   Tv,
   UserRound,
+  Users,
   WifiOff,
 } from 'lucide-react';
 import { useAuth } from '../auth';
@@ -24,6 +25,7 @@ const TITLES: Record<string, string> = {
   '/liked': 'Liked Songs',
   '/downloads': 'Downloads',
   '/stats': 'Statistik',
+  '/jam': 'Jam',
   '/settings': 'Pengaturan',
   '/car': 'Car Mode',
 };
@@ -79,6 +81,11 @@ export function TopBar() {
       label: t('TV Mode'),
       icon: <Tv size={16} />,
       onSelect: () => navigate('/tv'),
+    },
+    {
+      label: t('Jam'),
+      icon: <Users size={16} />,
+      onSelect: () => navigate('/jam'),
     },
     {
       label: t('Keluar'),
