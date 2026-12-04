@@ -37,8 +37,13 @@ So I built Nada around a few rules:
 | Area | Capability |
 | :-- | :-- |
 | Library | Scans the music folder, reads tags and embedded covers, indexes search with SQLite FTS5 |
-| Playback | Persistent player, queue, shuffle/repeat, seek, volume, Media Session |
+| Playback | Persistent player, queue, shuffle/repeat, seek, volume, sleep timer, Media Session |
 | Radio | Sonic similarity from AudioMuse, blended with genre/artist and discovery |
+| Insights | Listening stats, Nada Wrapped, Daily Mix, and smart shuffle |
+| Social | Public profiles, share links, collaborative playlists, public/private Liked Songs |
+| Interop | OpenSubsonic API with per-user API keys for third-party clients |
+| Library | Ratings, advanced filters, playlist folders, and offline downloads |
+| TV Mode | Large-screen playback UI with lyrics and remote-control support |
 | Offline | Installable PWA with album/playlist downloads in IndexedDB |
 | Car Mode | Large controls, Wake Lock, fullscreen, voice commands, synced lyrics |
 | Remote control | Spotify Connect-style playback transfer and queue sync across logged-in devices via SSE |
