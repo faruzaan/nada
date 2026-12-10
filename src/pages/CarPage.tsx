@@ -251,26 +251,7 @@ export function CarPage() {
       <main className={`car-main ${showLyrics ? 'car-main--lyrics' : ''}`}>
         {track ? (
           <>
-            {showLyrics ? (
-              <div className="car-lyrics">
-                <div className="car-lyrics__header">
-                  <div>
-                    <span className="car-context">{t('Lirik')}</span>
-                    <strong>{track.title}</strong>
-                  </div>
-                  <button
-                    type="button"
-                    className="icon-button"
-                    onClick={() => setShowLyrics(false)}
-                    aria-label={t('Tutup lirik')}
-                    title={t('Tutup lirik')}
-                  >
-                    <X size={20} />
-                  </button>
-                </div>
-                <LyricsPanel track={track} />
-              </div>
-            ) : (
+            <div className="car-stage-left">
               <div className="car-art">
                 <Cover
                   albumId={track.albumId}
@@ -281,8 +262,7 @@ export function CarPage() {
                   priority
                 />
               </div>
-            )}
-            <div className="car-info">
+              <div className="car-info">
               <div className="car-track-meta">
                 <span className="car-context">
                   {usePlayer.getState().contextLabel ?? t('Sedang diputar')}
@@ -393,7 +373,28 @@ export function CarPage() {
                   {speech.error && <span> · {speech.error}</span>}
                 </div>
               )}
+              </div>
             </div>
+            {showLyrics && (
+              <div className="car-lyrics">
+                <div className="car-lyrics__header">
+                  <div>
+                    <span className="car-context">{t('Lirik')}</span>
+                    <strong>{track.title}</strong>
+                  </div>
+                  <button
+                    type="button"
+                    className="icon-button"
+                    onClick={() => setShowLyrics(false)}
+                    aria-label={t('Tutup lirik')}
+                    title={t('Tutup lirik')}
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+                <LyricsPanel track={track} currentTime={currentTime} onSeek={seek} />
+              </div>
+            )}
           </>
         ) : (
           <div className="car-empty">

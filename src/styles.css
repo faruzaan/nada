@@ -2932,6 +2932,56 @@ select {
   padding: 10px clamp(24px, 5vw, 72px);
 }
 
+.car-stage-left {
+  display: contents;
+}
+
+.car-main--lyrics {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+  gap: clamp(24px, 4vw, 64px);
+}
+
+.car-main--lyrics .car-stage-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 1.8vh, 20px);
+  width: 100%;
+  min-height: 0;
+}
+
+.car-main--lyrics .car-art .cover {
+  width: min(28vw, 360px, 42vh);
+  border-radius: 18px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+}
+
+.car-main--lyrics .car-info {
+  width: 100%;
+  max-width: 560px;
+  gap: 10px;
+}
+
+.car-main--lyrics .car-track-meta h1 {
+  font-size: clamp(24px, 2.8vw, 38px);
+  line-height: 1.04;
+}
+
+.car-main--lyrics .car-track-meta p {
+  margin-top: 4px;
+  font-size: clamp(12px, 1.2vw, 15px);
+}
+
+.car-main--lyrics .car-lyrics {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  min-height: 0;
+}
+
 .car-art {
   display: flex;
   justify-content: center;
@@ -5225,6 +5275,29 @@ select {
     align-content: start;
   }
 
+  .car-main--lyrics {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    align-items: start;
+  }
+
+  .car-main--lyrics .car-stage-left {
+    gap: 16px;
+  }
+
+  .car-main--lyrics .car-art .cover {
+    width: min(58vw, 280px);
+  }
+
+  .car-main--lyrics .car-info {
+    max-width: none;
+  }
+
+  .car-main--lyrics .car-lyrics {
+    height: auto;
+    max-height: 34vh;
+  }
+
   .car-art .cover {
     width: min(58vw, 280px);
     border-radius: 18px;
@@ -5483,6 +5556,79 @@ select {
 
   .car-main--lyrics {
     grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .car-main--lyrics .car-stage-left {
+    gap: 4px;
+  }
+
+  .car-main--lyrics .car-info {
+    gap: 4px;
+    max-width: none;
+  }
+
+  .car-main--lyrics .car-art .cover {
+    width: min(24vw, 130px);
+  }
+
+  .car-main--lyrics .car-track-meta p,
+  .car-main--lyrics .car-context {
+    display: none;
+  }
+
+  .car-main--lyrics .car-track-meta h1 {
+    overflow: hidden;
+    font-size: clamp(17px, 3vw, 24px);
+    line-height: 1.08;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .car-main--lyrics .car-progress .range--car {
+    height: 20px;
+  }
+
+  .car-main--lyrics .car-times {
+    font-size: 9px;
+  }
+
+  .car-main--lyrics .car-controls {
+    gap: 2px;
+  }
+
+  .car-main--lyrics .car-button {
+    width: 36px;
+    height: 36px;
+  }
+
+  .car-main--lyrics .car-button--skip {
+    width: 34px;
+    height: 34px;
+  }
+
+  .car-main--lyrics .car-play {
+    width: 52px;
+    height: 52px;
+  }
+
+  .car-main--lyrics .car-utility {
+    gap: 4px;
+  }
+
+  .car-main--lyrics .car-utility .car-button {
+    width: 32px;
+    height: 32px;
+  }
+
+  .car-main--lyrics .car-voice {
+    min-height: 32px;
+    padding: 0 8px;
+  }
+
+  .car-main--lyrics .car-lyrics {
+    height: 100%;
+    max-height: calc(100dvh - 95px);
   }
 
   .car-art .cover {
