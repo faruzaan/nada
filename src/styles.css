@@ -7843,3 +7843,107 @@ button.filter-chip {
     align-items: stretch;
   }
 }
+
+/* iOS Add to Home Screen guide */
+.ios-install {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ios-install__hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.ios-install__hero strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1;
+}
+
+.ios-install__hero > div > span {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.ios-install__lede {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.ios-install__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ios-install__steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.ios-install__steps li:first-child {
+  border-top: 0;
+}
+
+.ios-install__number {
+  width: 24px;
+  flex: 0 0 auto;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.ios-install__steps div {
+  min-width: 0;
+  flex: 1;
+}
+
+.ios-install__steps strong,
+.ios-install__steps small {
+  display: block;
+}
+
+.ios-install__steps strong {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.ios-install__steps small {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.ios-install__steps svg {
+  flex: 0 0 auto;
+  color: var(--accent-2);
+}
+
+.ios-install__note {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+}

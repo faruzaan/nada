@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { RequireAuth } from './auth';
 import { AppShell } from './components/AppShell';
+import { IosInstallPrompt } from './components/IosInstallPrompt';
 import { RemoteModal } from './components/RemoteModal';
 import { Toaster } from './components/Toaster';
 import { PlayerController } from './player/PlayerController';
@@ -83,6 +84,7 @@ export default function App() {
       <RemoteProvider />
       <JamProvider />
       <RemoteModal />
+      <IosInstallPrompt />
       <Toaster />
     </>
   );

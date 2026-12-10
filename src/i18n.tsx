@@ -677,6 +677,19 @@ const EN: Record<string, string> = {
   'Nada memutar library pribadimu di desktop, HP, dan head unit mobil. Playlist, lirik, dan unduhan offline tetap dalam kendalimu.':
     'Nada plays your personal library on desktop, phone, and car head units. Playlists, lyrics, and offline downloads stay in your control.',
   'Offline & PWA': 'Offline & PWA',
+  'Install Nada': 'Install Nada',
+  'Web App untuk iPhone': 'Web App for iPhone',
+  'Tambahkan Nada ke Home Screen supaya terbuka seperti aplikasi, tanpa address bar Safari.':
+    "Add Nada to your Home Screen so it opens like an app, without Safari's address bar.",
+  'Tap tombol Share di Safari': 'Tap the Share button in Safari',
+  'Ikon kotak dengan panah ke atas.': 'The square icon with an arrow pointing up.',
+  'Pilih Add to Home Screen': 'Choose Add to Home Screen',
+  'Jangan pilih Add Bookmark.': "Don't choose Add Bookmark.",
+  'Tap Add': 'Tap Add',
+  'Ikon Nada akan muncul di Home Screen.': 'The Nada icon will appear on your Home Screen.',
+  'Kalau opsi Add to Home Screen tidak muncul, buka halaman ini di Safari normal—bukan dari browser dalam aplikasi lain.':
+    "If Add to Home Screen is missing, open this page in normal Safari—not inside another app's browser.",
+  Mengerti: 'Got it',
   'Penyimpanan dilindungi': 'Storage protected',
   'Perintah tidak dikenal: “{raw}”': 'Unknown command: “{raw}”',
   'Playlist & antrean': 'Playlist & queue',

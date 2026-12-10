@@ -16,6 +16,7 @@ export default defineConfig({
       filename: `sw-${pkg.version}.js`,
       includeAssets: ['favicon.svg', 'favicon.ico', 'nada-n-serif.ico', 'icons/*.png'],
       manifest: {
+        id: '/',
         name: 'Nada',
         short_name: 'Nada',
         description: 'Music player untuk library pribadi',
@@ -23,14 +24,16 @@ export default defineConfig({
         theme_color: '#050507',
         background_color: '#050507',
         display: 'standalone',
+        display_override: ['standalone', 'minimal-ui'],
+        prefer_related_applications: false,
         orientation: 'any',
         start_url: '/',
         scope: '/',
         icons: [
-          { src: '/icons/nada-serif-192.png?v=0.1.22', sizes: '192x192', type: 'image/png' },
-          { src: '/icons/nada-serif-512.png?v=0.1.22', sizes: '512x512', type: 'image/png' },
+          { src: '/icons/nada-serif-192.png?v=0.1.23', sizes: '192x192', type: 'image/png' },
+          { src: '/icons/nada-serif-512.png?v=0.1.23', sizes: '512x512', type: 'image/png' },
           {
-            src: '/icons/nada-serif-maskable-512.png?v=0.1.22',
+            src: '/icons/nada-serif-maskable-512.png?v=0.1.23',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',
