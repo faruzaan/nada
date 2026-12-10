@@ -315,7 +315,7 @@ export function NowPlaying() {
           {tab !== 'now' && (
             <div className="now-playing__panel">
               {tab === 'lyrics' ? (
-                <LyricsPanel track={track} />
+                <LyricsPanel track={track} currentTime={currentTime} onSeek={seek} />
               ) : targetId ? (
                 <RemoteQueueList
                   queue={targetState?.queue ?? []}

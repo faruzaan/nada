@@ -159,12 +159,31 @@ export function RemoteProvider() {
         // ignore malformed event
       }
     });
+    source.addEventListener('progress', (event) => {
+      try {
+        const data = JSON.parse((event as MessageEvent).data) as {
+          deviceId: string;
+          currentTime: number;
+          duration?: number;
+          isPlaying: boolean;
+        };
+        if (data.deviceId === useRemote.getState().targetId) {
+          useRemote.getState().patchTargetState({
+            currentTime: data.currentTime,
+            ...(typeof data.duration === 'number' ? { duration: data.duration } : {}),
+            isPlaying: data.isPlaying,
+          });
+        }
+      } catch {
+        // ignore malformed event
+      }
+    });
     source.addEventListener('command', (event) => {
       try {
         const command = JSON.parse((event as MessageEvent).data) as CommandPayload;
         if (command.targetDeviceId !== deviceId) return;
         applyCommand(command);
-        window.setTimeout(() => reportRef.current?.(), 150);
+        reportRef.current?.();
       } catch {
         // ignore malformed event
       }
@@ -202,6 +221,51 @@ export function RemoteProvider() {
     const timer = window.setTimeout(() => reportRef.current?.(), 250);
     return () => window.clearTimeout(timer);
   }, [user, track?.id, isPlaying, volume, muted, shuffle, repeat, queue, index]);
+
+  useEffect(() => {
+    if (!user) return;
+    const progress = () => {
+      const state = usePlayer.getState();
+      if (!state.isPlaying) return;
+      const currentTrack = state.queue[state.index];
+      if (!currentTrack) return;
+      void api
+        .post('/api/devices/progress', {
+          deviceId,
+          trackId: currentTrack.id,
+          currentTime: state.currentTime,
+          duration: state.duration || currentTrack.durationMs,
+          isPlaying: true,
+        })
+        .catch(() => undefined);
+    };
+    const timer = window.setInterval(progress, 1000);
+    return () => window.clearInterval(timer);
+  }, [user?.id, deviceId]);
+
+  useEffect(() => {
+    if (!user || !targetId) return;
+    let cancelled = false;
+    const poll = async () => {
+      if (Date.now() < useRemote.getState().optimisticUntil) return;
+      try {
+        const response = await api.get<{ state: RemotePlayerState | null }>(
+          `/api/devices/${encodeURIComponent(targetId)}/state`,
+        );
+        if (!cancelled && response.state) {
+          useRemote.getState().setTargetState(response.state);
+        }
+      } catch {
+        // transient poll failures are ignored; SSE remains the primary path
+      }
+    };
+    void poll();
+    const timer = window.setInterval(() => void poll(), 1500);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [user?.id, targetId]);
 
   return null;
 }

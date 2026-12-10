@@ -33,9 +33,12 @@ interface RemoteStore {
   devices: RemoteDevice[];
   targetId: string | null;
   targetState: RemotePlayerState | null;
+  optimisticUntil: number;
   setDevices: (devices: RemoteDevice[]) => void;
   setTarget: (targetId: string | null, targetState?: RemotePlayerState | null) => void;
   setTargetState: (state: RemotePlayerState | null) => void;
+  patchTargetState: (patch: Partial<RemotePlayerState>) => void;
+  applyOptimistic: (type: string, payload?: unknown) => void;
 }
 
 function createDeviceId(): string {
@@ -88,6 +91,7 @@ export const useRemote = create<RemoteStore>()(
       devices: [],
       targetId: null,
       targetState: null,
+      optimisticUntil: 0,
       setDevices: (devices) =>
         set((state) => {
           const target = devices.find((device) => device.id === state.targetId);
@@ -96,8 +100,57 @@ export const useRemote = create<RemoteStore>()(
             ...(target?.state ? { targetState: target.state } : {}),
           };
         }),
-      setTarget: (targetId, targetState = null) => set({ targetId, targetState }),
+      setTarget: (targetId, targetState = null) =>
+        set({ targetId, targetState, optimisticUntil: 0 }),
       setTargetState: (targetState) => set({ targetState }),
+      patchTargetState: (patch) =>
+        set((state) =>
+          state.targetState
+            ? { targetState: { ...state.targetState, ...patch } }
+            : state,
+        ),
+      applyOptimistic: (type, payload) =>
+        set((state) => {
+          if (!state.targetState) return state;
+          const next = { ...state.targetState };
+          const data = payload as { positionMs?: number; volume?: number } | undefined;
+          switch (type) {
+            case 'play':
+              next.isPlaying = true;
+              break;
+            case 'pause':
+              next.isPlaying = false;
+              break;
+            case 'toggle':
+              next.isPlaying = !next.isPlaying;
+              break;
+            case 'volume':
+              if (typeof data?.volume === 'number') {
+                const volume = Math.max(0, Math.min(1, data.volume));
+                next.volume = volume;
+                next.muted = volume <= 0;
+              }
+              break;
+            case 'mute':
+              next.muted = !next.muted;
+              break;
+            case 'shuffle':
+              next.shuffle = !next.shuffle;
+              break;
+            case 'repeat':
+              next.repeat =
+                next.repeat === 'off' ? 'all' : next.repeat === 'all' ? 'one' : 'off';
+              break;
+            case 'seek':
+              if (typeof data?.positionMs === 'number') {
+                next.currentTime = Math.max(0, data.positionMs);
+              }
+              break;
+            default:
+              return state;
+          }
+          return { targetState: next, optimisticUntil: Date.now() + 1200 };
+        }),
     }),
     {
       name: 'nada.remote',

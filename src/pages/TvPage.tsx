@@ -225,7 +225,7 @@ export function TvPage() {
 
           {lyrics ? (
             <div className="tv__lyrics">
-              <LyricsPanel track={track} />
+              <LyricsPanel track={track} currentTime={currentTime} onSeek={seek} />
             </div>
           ) : (
             <div className="tv__progress">

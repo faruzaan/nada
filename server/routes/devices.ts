@@ -14,6 +14,14 @@ const heartbeatSchema = z.object({
   state: z.record(z.string(), z.unknown()).optional(),
 });
 
+const progressSchema = z.object({
+  deviceId: z.string().min(8).max(120),
+  trackId: z.number().int().positive().optional(),
+  currentTime: z.number().min(0),
+  duration: z.number().min(0).optional(),
+  isPlaying: z.boolean(),
+});
+
 const commandSchema = z.object({
   type: z.enum([
     'play',
@@ -64,6 +72,21 @@ export function createDevicesRouter(devices: DeviceRegistry): Router {
     asyncHandler(async (req, res) => {
       const body = heartbeatSchema.parse(req.body);
       const ok = devices.heartbeat(req.user!.id, body.deviceId, body.state);
+      if (!ok) notFound('Perangkat tidak terdaftar');
+      res.json({ ok: true });
+    }),
+  );
+
+  router.post(
+    '/devices/progress',
+    asyncHandler(async (req, res) => {
+      const body = progressSchema.parse(req.body);
+      const ok = devices.progress(req.user!.id, body.deviceId, {
+        trackId: body.trackId,
+        currentTime: body.currentTime,
+        duration: body.duration,
+        isPlaying: body.isPlaying,
+      });
       if (!ok) notFound('Perangkat tidak terdaftar');
       res.json({ ok: true });
     }),

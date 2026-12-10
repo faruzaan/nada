@@ -82,8 +82,10 @@ lagu. Bisa diubah lewat `PATCH /api/playlists/:id` dengan body `{autoAdd: boolea
 | GET | `/api/devices` | Perangkat aktif milik user |
 | POST | `/api/devices/register` | `{deviceId, name, kind}` |
 | POST | `/api/devices/heartbeat` | `{deviceId, state?}` |
-| GET | `/api/devices/events?deviceId=` | SSE: `devices`, `state`, `command` |
+| POST | `/api/devices/progress` | `{deviceId, trackId?, currentTime, duration?, isPlaying}` |
+| GET | `/api/devices/events?deviceId=` | SSE: `devices`, `state`, `progress`, `command` |
 | POST | `/api/devices/:id/command` | `{type, payload?}`; `409` jika target offline |
+| GET | `/api/devices/:id/state` | Snapshot state perangkat |
 | DELETE | `/api/devices/:id` | Hapus perangkat |
 
 Tipe perintah: `play`, `pause`, `toggle`, `next`, `prev`, `seek`, `volume`,

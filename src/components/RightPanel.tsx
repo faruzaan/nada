@@ -1,13 +1,24 @@
 import { t } from '../i18n';
 import { ListMusic, Mic2, X } from 'lucide-react';
 import { useCurrentTrack, usePlayer } from '../player/store';
+import { sendRemoteCommand } from '../remote/commands';
+import { useRemote } from '../remote/store';
 import { LyricsPanel } from './LyricsPanel';
 import { QueueList } from './QueueList';
 
 export function RightPanel() {
   const panel = usePlayer((state) => state.rightPanel);
   const setPanel = usePlayer((state) => state.setRightPanel);
-  const track = useCurrentTrack();
+  const localTrack = useCurrentTrack();
+  const localCurrentTime = usePlayer((state) => state.currentTime);
+  const { targetId, targetState } = useRemote();
+  const track = targetId ? targetState?.track ?? null : localTrack;
+  const currentTime = targetId ? targetState?.currentTime ?? 0 : localCurrentTime;
+
+  function seek(ms: number) {
+    if (targetId) void sendRemoteCommand(targetId, 'seek', { positionMs: ms });
+    else usePlayer.getState().seek(ms);
+  }
 
   if (!panel) return null;
 
@@ -38,7 +49,7 @@ export function RightPanel() {
         </button>
       </div>
       <div className="right-panel__body">
-        {panel === 'queue' ? <QueueList /> : <LyricsPanel track={track} />}
+        {panel === 'queue' ? <QueueList /> : <LyricsPanel track={track} currentTime={currentTime} onSeek={seek} />}
       </div>
     </aside>
   );

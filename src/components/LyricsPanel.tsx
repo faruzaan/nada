@@ -9,11 +9,21 @@ import { usePlayer } from '../player/store';
 import { EmptyState } from './EmptyState';
 import { Skeleton } from './Skeleton';
 
-export function LyricsPanel({ track }: { track: Track | null }) {
+export function LyricsPanel({
+  track,
+  currentTime,
+  onSeek,
+}: {
+  track: Track | null;
+  currentTime?: number;
+  onSeek?: (ms: number) => void;
+}) {
   const online = useOnline();
   const { t } = useI18n();
-  const currentTime = usePlayer((state) => state.currentTime);
-  const seek = usePlayer((state) => state.seek);
+  const localCurrentTime = usePlayer((state) => state.currentTime);
+  const localSeek = usePlayer((state) => state.seek);
+  const clock = currentTime ?? localCurrentTime;
+  const seekTo = onSeek ?? localSeek;
   const activeRef = useRef<HTMLButtonElement | null>(null);
   const [offsetMs, setOffsetMs] = useState(0);
 
@@ -42,7 +52,7 @@ export function LyricsPanel({ track }: { track: Track | null }) {
     }
   }, [offsetMs, track?.id]);
 
-  const adjustedTime = currentTime + offsetMs;
+  const adjustedTime = clock + offsetMs;
   const activeIndex =
     query.data?.synced && query.data.lines.length > 0
       ? query.data.lines.findIndex(
@@ -53,9 +63,31 @@ export function LyricsPanel({ track }: { track: Track | null }) {
       : -1;
 
   useEffect(() => {
-    if (activeIndex >= 0) {
-      activeRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const line = activeRef.current;
+    if (!line) return;
+    let scroller = line.parentElement;
+    while (scroller) {
+      const style = getComputedStyle(scroller);
+      if (
+        /(auto|scroll)/.test(style.overflowY) &&
+        scroller.scrollHeight > scroller.clientHeight
+      ) {
+        break;
+      }
+      scroller = scroller.parentElement;
     }
+    if (!scroller) {
+      line.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+    const lineRect = line.getBoundingClientRect();
+    const scrollerRect = scroller.getBoundingClientRect();
+    const top =
+      scroller.scrollTop +
+      (lineRect.top - scrollerRect.top) -
+      scroller.clientHeight / 2 +
+      lineRect.height / 2;
+    scroller.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   }, [activeIndex]);
 
   if (!track) {
@@ -137,7 +169,7 @@ export function LyricsPanel({ track }: { track: Track | null }) {
           ref={index === activeIndex ? activeRef : undefined}
           type="button"
           className={`lyric-line ${index === activeIndex ? 'is-active' : ''}`}
-          onClick={() => seek(Math.max(0, line.timeMs - offsetMs))}
+          onClick={() => seekTo(Math.max(0, line.timeMs - offsetMs))}
         >
           {line.text}
         </button>

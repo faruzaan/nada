@@ -98,6 +98,44 @@ export class DeviceRegistry {
     return true;
   }
 
+  progress(
+    userId: number,
+    deviceId: string,
+    progress: {
+      trackId?: number;
+      currentTime: number;
+      duration?: number;
+      isPlaying: boolean;
+    },
+  ): boolean {
+    const row = this.db
+      .prepare('SELECT state_json FROM devices WHERE id = ? AND user_id = ?')
+      .get(deviceId, userId) as { state_json: string | null } | undefined;
+    if (!row) return false;
+    const state = parseState(row.state_json);
+    if (!state) return false;
+
+    // Ignore progress that belongs to a track the target has already left.
+    if (progress.trackId !== undefined) {
+      const track = state.track as { id?: number } | null | undefined;
+      if (!track || track.id !== progress.trackId) return true;
+    }
+
+    state.currentTime = progress.currentTime;
+    if (progress.duration !== undefined) state.duration = progress.duration;
+    state.isPlaying = progress.isPlaying;
+    this.db
+      .prepare('UPDATE devices SET last_seen_at = ?, state_json = ? WHERE id = ? AND user_id = ?')
+      .run(nowIso(), JSON.stringify(state), deviceId, userId);
+    this.broadcast(userId, 'progress', {
+      deviceId,
+      currentTime: state.currentTime,
+      duration: state.duration,
+      isPlaying: state.isPlaying,
+    });
+    return true;
+  }
+
   list(userId: number, includeState = false): DeviceSummary[] {
     const cutoff = new Date(Date.now() - ONLINE_WINDOW_MS).toISOString();
     this.db
