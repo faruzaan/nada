@@ -89,6 +89,38 @@ export interface PlaylistFolder {
   updatedAt: string;
 }
 
+export interface PlaylistImportMatch {
+  trackId: number;
+  title: string;
+  artistName: string;
+  albumTitle: string;
+  albumId: number;
+  coverVersion: number;
+  color: string | null;
+  durationMs: number;
+  score: number;
+}
+
+export interface PlaylistImportRow {
+  line: number;
+  title: string;
+  artists: string;
+  album: string;
+  durationMs: number | null;
+  isrc: string | null;
+  match: PlaylistImportMatch | null;
+  ambiguous: boolean;
+  candidates: PlaylistImportMatch[];
+}
+
+export interface PlaylistImportPreview {
+  rows: PlaylistImportRow[];
+  total: number;
+  matched: number;
+  unmatched: number;
+  ambiguous: number;
+}
+
 export interface ArtistSummary {
   id: number;
   name: string;

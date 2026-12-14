@@ -70,6 +70,8 @@ maksimal 2 lagu per album dan 3 per artist. Komposisi target: 70% sonik,
 | POST | `/api/playlists/:id/items` | `{trackIds: number[]}` |
 | DELETE | `/api/playlists/:id/items/:itemId` | Hapus item |
 | PUT | `/api/playlists/:id/order` | `{itemIds: number[]}` |
+| POST | `/api/playlists/import/csv/preview` | Body `text/csv`; preview matching track lokal |
+| POST | `/api/playlists/import/csv` | `{name, description?, visibility?, trackIds}`; buat playlist dari CSV |
 
 Playlist memiliki field `autoAdd` (default `true`). Jika aktif, lagu baru otomatis
 ditambahkan saat judul playlist sama dengan nama artist, album, genre, atau judul

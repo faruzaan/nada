@@ -41,7 +41,7 @@ So I built Nada around a few rules:
 | Radio | Sonic similarity from AudioMuse, blended with genre/artist and discovery |
 | Insights | Story-style Nada Wrapped, listening stats, Daily Mix, and smart shuffle |
 | Social | Public profiles, share links, collaborative playlists, public/private Liked Songs |
-| Playlists | Smart auto-add by playlist title, folders, and per-playlist auto-add toggle |
+| Playlists | Smart auto-add by playlist title, folders, per-playlist auto-add toggle, and Spotify CSV import |
 | Jam | Group session where guests add songs and control the host playback |
 | Admin tools | Upload/manage music files with automatic rename, tagging, progress bars, duplicate skipping on upload, plus duplicate detection with safe deletion |
 | Interop | OpenSubsonic API with per-user API keys for third-party clients |

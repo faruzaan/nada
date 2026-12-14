@@ -1,9 +1,9 @@
 import { t } from '../i18n';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Download, Heart, Library, ListMusic, Music2 } from 'lucide-react';
+import { Download, Heart, Library, ListMusic, Music2, Upload } from 'lucide-react';
 import type {
   AlbumSummary,
   ArtistSummary,
@@ -17,6 +17,7 @@ import { useAuth } from '../auth';
 import { AlbumCard } from '../components/AlbumCard';
 import { ArtistCard } from '../components/ArtistCard';
 import { EmptyState } from '../components/EmptyState';
+import { ImportPlaylistModal } from '../components/ImportPlaylistModal';
 import { PlaylistCard } from '../components/PlaylistCard';
 import { CardSkeleton, RowSkeleton } from '../components/Skeleton';
 import { TrackList } from '../components/TrackList';
@@ -63,6 +64,7 @@ export function LibraryPage() {
   const sort = params.get('sort') ?? (tab === 'songs' ? 'title' : 'recent');
   const online = useOnline();
   const { user } = useAuth();
+  const [importOpen, setImportOpen] = useState(false);
 
   const health = useQuery({
     queryKey: ['health'],
@@ -225,6 +227,15 @@ export function LibraryPage() {
           </p>
         </div>
         <div className="library-sort">
+          {tab === 'playlists' && (
+            <button
+              type="button"
+              className="button button--soft"
+              onClick={() => setImportOpen(true)}
+            >
+              <Upload size={16} /> {t('Import CSV')}
+            </button>
+          )}
           {tab !== 'playlists' && tab !== 'downloaded' && (
             <label>
               Urutkan
@@ -547,6 +558,8 @@ export function LibraryPage() {
           )}
         </>
       )}
+
+      <ImportPlaylistModal open={importOpen} onClose={() => setImportOpen(false)} />
     </div>
   );
 }
