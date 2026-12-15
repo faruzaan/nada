@@ -9,6 +9,13 @@ interface CachedTrack {
   lastUsed: number;
 }
 
+interface NetworkInformationLike {
+  saveData?: boolean;
+  effectiveType?: string;
+  downlink?: number;
+  rtt?: number;
+}
+
 export const PREFETCH_COUNT = 5;
 const MAX_CACHE_TRACKS = PREFETCH_COUNT + 1;
 const MAX_CACHE_BYTES = 100 * 1024 * 1024;
@@ -18,13 +25,31 @@ const cache = new Map<number, CachedTrack>();
 let activeController: AbortController | null = null;
 let generation = 0;
 
-function dataSaverEnabled(): boolean {
-  const connection = (
+function connectionInfo(): NetworkInformationLike | undefined {
+  return (
     navigator as Navigator & {
-      connection?: { saveData?: boolean };
+      connection?: NetworkInformationLike;
     }
   ).connection;
-  return connection?.saveData === true;
+}
+
+function dataSaverEnabled(): boolean {
+  return connectionInfo()?.saveData === true;
+}
+
+export function prefetchLimit(): number {
+  if (!navigator.onLine || dataSaverEnabled()) return 0;
+  const connection = connectionInfo();
+  const type = connection?.effectiveType;
+  if (type === 'slow-2g' || type === '2g') return 0;
+  if (
+    type === '3g' ||
+    (typeof connection?.downlink === 'number' && connection.downlink < 1.5) ||
+    (typeof connection?.rtt === 'number' && connection.rtt > 300)
+  ) {
+    return 2;
+  }
+  return PREFETCH_COUNT;
 }
 
 function totalBytes(): number {
@@ -61,10 +86,14 @@ export function takePrefetched(trackId: number): string | null {
   return entry.url;
 }
 
-export function clearPrefetchCache(): void {
+export function cancelPrefetch(): void {
   generation += 1;
   activeController?.abort();
   activeController = null;
+}
+
+export function clearPrefetchCache(): void {
+  cancelPrefetch();
   for (const entry of cache.values()) URL.revokeObjectURL(entry.url);
   cache.clear();
 }
@@ -78,7 +107,9 @@ export async function prefetchTracks(
   userId: number,
   protectTrackId?: number,
 ): Promise<void> {
-  if (!navigator.onLine || dataSaverEnabled() || tracks.length === 0) return;
+  const limit = prefetchLimit();
+  if (limit === 0 || tracks.length === 0) return;
+  const limitedTracks = tracks.slice(0, limit);
 
   const currentGeneration = generation + 1;
   generation = currentGeneration;
@@ -86,7 +117,7 @@ export async function prefetchTracks(
   const controller = new AbortController();
   activeController = controller;
 
-  for (const track of tracks) {
+  for (const track of limitedTracks) {
     const id = track.id;
     if (currentGeneration !== generation || controller.signal.aborted) return;
     if (id === protectTrackId || cache.has(id)) continue;
@@ -99,6 +130,7 @@ export async function prefetchTracks(
       const response = await fetch(streamUrl(id), {
         credentials: 'include',
         signal: controller.signal,
+        priority: 'low',
       });
       if (!response.ok) continue;
       const blob = await response.blob();

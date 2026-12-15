@@ -1,6 +1,6 @@
 {
   "name": "nada",
-  "version": "0.1.27",
+  "version": "0.1.28",
   "private": true,
   "type": "module",
   "description": "Nada — self-hosted music player for desktop, mobile, and car browsers.",

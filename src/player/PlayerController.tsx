@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RadioResponse, Track } from '../../shared/types';
 import { api, coverUrl, reportPlay } from '../api';
 import { useAuth } from '../auth';
@@ -9,8 +9,9 @@ import { resolveTrackSource } from '../offline/db';
 import { toast } from '../ui/toast';
 import { useCurrentTrack, usePlayer } from './store';
 import {
-  PREFETCH_COUNT,
+  cancelPrefetch,
   clearPrefetchCache,
+  prefetchLimit,
   prefetchTracks,
   takePrefetched,
 } from './prefetch';
@@ -49,6 +50,8 @@ export function PlayerController() {
   const queue = usePlayer((state) => state.queue);
   const index = usePlayer((state) => state.index);
   const targetId = useRemote((state) => state.targetId);
+  const [bufferReady, setBufferReady] = useState(false);
+  const lastBufferCheckRef = useRef(0);
 
   function finishSession(completed: boolean): void {
     const session = sessionRef.current;
@@ -105,6 +108,7 @@ export function PlayerController() {
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !track || !user) {
+      setBufferReady(false);
       if (audio) {
         audio.pause();
         audio.removeAttribute('src');
@@ -117,6 +121,7 @@ export function PlayerController() {
       return;
     }
 
+    setBufferReady(false);
     finishSession(false);
     sessionRef.current = {
       trackId: track.id,
@@ -221,13 +226,19 @@ export function PlayerController() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (!user || !isPlaying || targetId || repeat === 'one') return;
+    if (!isPlaying) cancelPrefetch();
+  }, [isPlaying]);
+
+  useEffect(() => {
+    if (!user || !isPlaying || targetId || repeat === 'one' || !bufferReady) return;
+    const limit = prefetchLimit();
+    if (limit === 0) return;
     const playerState = usePlayer.getState();
     const current = playerState.queue[playerState.index];
     if (!current) return;
 
     const upcoming: Track[] = [];
-    for (let offset = 1; upcoming.length < PREFETCH_COUNT; offset += 1) {
+    for (let offset = 1; upcoming.length < limit; offset += 1) {
       const position = playerState.index + offset;
       if (position < playerState.queue.length) {
         const next = playerState.queue[position];
@@ -255,14 +266,38 @@ export function PlayerController() {
     }, 1500);
     return () => window.clearTimeout(timer);
     // A queue/index change intentionally starts a new prefetch batch.
-  }, [user?.id, isPlaying, targetId, repeat, track?.id, queue, index]);
+  }, [user?.id, isPlaying, targetId, repeat, bufferReady, track?.id, queue, index]);
 
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
 
+    const updateBufferReady = () => {
+      if (audio.readyState < 3) {
+        setBufferReady(false);
+        cancelPrefetch();
+        return;
+      }
+      const position = audio.currentTime;
+      let ahead = 0;
+      for (let index = 0; index < audio.buffered.length; index += 1) {
+        if (audio.buffered.end(index) > position) {
+          ahead = Math.max(ahead, audio.buffered.end(index) - position);
+        }
+      }
+      const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+      const targetAhead = duration > 0 ? Math.min(30, duration * 0.5) : 30;
+      const ready = ahead >= targetAhead;
+      setBufferReady(ready);
+      if (!ready) cancelPrefetch();
+    };
+
     const onTimeUpdate = () => {
       const now = Date.now();
+      if (now - lastBufferCheckRef.current >= 1000) {
+        lastBufferCheckRef.current = now;
+        updateBufferReady();
+      }
       if (now - lastTimeUpdateRef.current < 250) return;
       lastTimeUpdateRef.current = now;
       const position = audio.currentTime * 1000;
@@ -294,6 +329,7 @@ export function PlayerController() {
         const max = Number.isFinite(audio.duration) ? audio.duration : target / 1000;
         audio.currentTime = Math.min(target / 1000, max);
       }
+      updateBufferReady();
     };
 
     const onEnded = () => {
@@ -377,17 +413,27 @@ export function PlayerController() {
     };
 
     const onError = () => {
+      setBufferReady(false);
+      cancelPrefetch();
       if (!audio.src) return;
       toast(t('Gagal memutar audio. Coba lagi.'), 'error');
       usePlayer.getState().setPlaying(false);
     };
 
     const onPlay = () => {
+      updateBufferReady();
       if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
     };
     const onPause = () => {
       if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
     };
+    const onWaiting = () => {
+      setBufferReady(false);
+      cancelPrefetch();
+    };
+    const onPlaying = () => updateBufferReady();
+    const onCanPlay = () => updateBufferReady();
+    const onProgress = () => updateBufferReady();
 
     const onPageHide = () => finishSession(false);
 
@@ -397,6 +443,11 @@ export function PlayerController() {
     audio.addEventListener('error', onError);
     audio.addEventListener('play', onPlay);
     audio.addEventListener('pause', onPause);
+    audio.addEventListener('waiting', onWaiting);
+    audio.addEventListener('stalled', onWaiting);
+    audio.addEventListener('playing', onPlaying);
+    audio.addEventListener('canplay', onCanPlay);
+    audio.addEventListener('progress', onProgress);
     window.addEventListener('pagehide', onPageHide);
     return () => {
       audio.removeEventListener('timeupdate', onTimeUpdate);
@@ -405,6 +456,11 @@ export function PlayerController() {
       audio.removeEventListener('error', onError);
       audio.removeEventListener('play', onPlay);
       audio.removeEventListener('pause', onPause);
+      audio.removeEventListener('waiting', onWaiting);
+      audio.removeEventListener('stalled', onWaiting);
+      audio.removeEventListener('playing', onPlaying);
+      audio.removeEventListener('canplay', onCanPlay);
+      audio.removeEventListener('progress', onProgress);
       window.removeEventListener('pagehide', onPageHide);
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
