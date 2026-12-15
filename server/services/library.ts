@@ -68,6 +68,7 @@ export function mapTrack(row: Row): Track {
     trackNo: nullableNum(row.trackNo),
     discNo: nullableNum(row.discNo),
     durationMs: num(row.durationMs),
+    fileSize: num(row.fileSize),
     coverVersion: num(row.coverVersion),
     color: nullableStr(row.color),
     isFavorite: bool(row.isFavorite),
@@ -92,6 +93,7 @@ const TRACK_FIELDS = `
   t.id, t.title, al.album_artist_id AS artistId, t.artist_name AS artistName,
   t.album_id AS albumId, al.title AS albumTitle, al.album_artist_name AS albumArtist,
   t.track_no AS trackNo, t.disc_no AS discNo, t.duration_ms AS durationMs,
+  t.file_size AS fileSize,
   al.cover_version AS coverVersion, al.color,
   EXISTS (
     SELECT 1 FROM favorites f

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { RadioResponse } from '../../shared/types';
+import type { RadioResponse, Track } from '../../shared/types';
 import { api, coverUrl, reportPlay } from '../api';
 import { useAuth } from '../auth';
 import { t } from '../i18n';
@@ -8,6 +8,12 @@ import { sendRemoteCommand, type RemoteCommandType } from '../remote/commands';
 import { resolveTrackSource } from '../offline/db';
 import { toast } from '../ui/toast';
 import { useCurrentTrack, usePlayer } from './store';
+import {
+  PREFETCH_COUNT,
+  clearPrefetchCache,
+  prefetchTracks,
+  takePrefetched,
+} from './prefetch';
 
 interface ScrobbleSession {
   trackId: number;
@@ -39,6 +45,10 @@ export function PlayerController() {
   const seekNonce = usePlayer((state) => state.seekNonce);
   const currentTime = usePlayer((state) => state.currentTime);
   const sleepTimerEnd = usePlayer((state) => state.sleepTimerEnd);
+  const repeat = usePlayer((state) => state.repeat);
+  const queue = usePlayer((state) => state.queue);
+  const index = usePlayer((state) => state.index);
+  const targetId = useRemote((state) => state.targetId);
 
   function finishSession(completed: boolean): void {
     const session = sessionRef.current;
@@ -116,26 +126,28 @@ export function PlayerController() {
     };
 
     let cancelled = false;
-    void resolveTrackSource(track, user.id)
-      .then((source) => {
-        if (cancelled) {
-          if (source.revoke) URL.revokeObjectURL(source.url);
-          return;
-        }
-        if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
-        objectUrlRef.current = source.revoke ? source.url : null;
-        audio.src = source.url;
-        audio.load();
-        usePlayer.getState().setDuration(track.durationMs);
-        if (usePlayer.getState().isPlaying) {
-          void audio.play().catch(() => usePlayer.getState().setPlaying(false));
-        }
-      })
-      .catch((error) => {
-        if (cancelled) return;
-        toast(error instanceof Error ? error.message : t('Gagal memutar track'), 'error');
-        usePlayer.getState().setPlaying(false);
-      });
+    void (async () => {
+      const prefetched = takePrefetched(track.id);
+      const source = prefetched
+        ? { url: prefetched, revoke: false }
+        : await resolveTrackSource(track, user.id);
+      if (cancelled) {
+        if (source.revoke) URL.revokeObjectURL(source.url);
+        return;
+      }
+      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+      objectUrlRef.current = source.revoke ? source.url : null;
+      audio.src = source.url;
+      audio.load();
+      usePlayer.getState().setDuration(track.durationMs);
+      if (usePlayer.getState().isPlaying) {
+        void audio.play().catch(() => usePlayer.getState().setPlaying(false));
+      }
+    })().catch((error) => {
+      if (cancelled) return;
+      toast(error instanceof Error ? error.message : t('Gagal memutar track'), 'error');
+      usePlayer.getState().setPlaying(false);
+    });
 
     if ('mediaSession' in navigator && typeof MediaMetadata !== 'undefined') {
       const cover = absoluteUrl(coverUrl(track.albumId, track.coverVersion, 640));
@@ -203,6 +215,47 @@ export function PlayerController() {
       finishSession(false);
     };
   }, [track?.id, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    clearPrefetchCache();
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!user || !isPlaying || targetId || repeat === 'one') return;
+    const playerState = usePlayer.getState();
+    const current = playerState.queue[playerState.index];
+    if (!current) return;
+
+    const upcoming: Track[] = [];
+    for (let offset = 1; upcoming.length < PREFETCH_COUNT; offset += 1) {
+      const position = playerState.index + offset;
+      if (position < playerState.queue.length) {
+        const next = playerState.queue[position];
+        if (next) upcoming.push(next);
+        continue;
+      }
+      if (playerState.repeat === 'all' && playerState.queue.length > 0) {
+        const next = playerState.queue[position % playerState.queue.length];
+        if (next) upcoming.push(next);
+        continue;
+      }
+      break;
+    }
+
+    const seen = new Set<number>();
+    const unique = upcoming.filter((item) => {
+      if (seen.has(item.id) || item.id === current.id) return false;
+      seen.add(item.id);
+      return true;
+    });
+    if (unique.length === 0) return;
+
+    const timer = window.setTimeout(() => {
+      void prefetchTracks(unique, user.id, current.id);
+    }, 1500);
+    return () => window.clearTimeout(timer);
+    // A queue/index change intentionally starts a new prefetch batch.
+  }, [user?.id, isPlaying, targetId, repeat, track?.id, queue, index]);
 
   useEffect(() => {
     const audio = audioRef.current;

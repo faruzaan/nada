@@ -35,6 +35,7 @@ export interface Track {
   trackNo: number | null;
   discNo: number | null;
   durationMs: number;
+  fileSize: number;
   coverVersion: number;
   color: string | null;
   isFavorite: boolean;

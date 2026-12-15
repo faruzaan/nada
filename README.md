@@ -37,7 +37,7 @@ So I built Nada around a few rules:
 | Area | Capability |
 | :-- | :-- |
 | Library | Scans the music folder, reads tags and embedded covers, indexes search with SQLite FTS5 |
-| Playback | Persistent player, queue, shuffle/repeat, seek, volume, sleep timer, Media Session |
+| Playback | Persistent player, queue, shuffle/repeat, seek, volume, sleep timer, Media Session, and a 5-track prefetch cache |
 | Radio | Sonic similarity from AudioMuse, blended with genre/artist and discovery |
 | Insights | Story-style Nada Wrapped, listening stats, Daily Mix, and smart shuffle |
 | Social | Public profiles, share links, collaborative playlists, public/private Liked Songs |
